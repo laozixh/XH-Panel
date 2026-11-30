@@ -663,12 +663,12 @@ function getGroupDotTop(groupId?: number) {
 <template>
   <div class="w-full h-full sun-main">
     <!--
-      注意：背景这里刻意不用 v-if / v-else 切换静态图与视频。
+      注意：背景这里刻意不用 v-if / v-else 切换静态图、视频与网页。
       两分支会让 block 的 dynamicChildren 数量随背景类型变化，而 Vue 是按“下标”
       配对 dynamicChildren 做 patch 的，切换背景后索引会整体错位，
       导致后续节点（图标、悬浮按钮、设置弹窗）被错误 patch，
       表现为“图标消失、设置弹窗跳回我的信息”。
-      所以这里固定渲染「静态图 div + video」两个兄弟节点，只用 display 切换。
+      所以这里固定渲染「静态图 div + video + iframe」三个兄弟节点，只用 display 切换。
     -->
     <div
       class="cover wallpaper"
@@ -677,7 +677,7 @@ function getGroupDotTop(groupId?: number) {
         background: `url(${panelState.panelConfig.backgroundImageSrc}) no-repeat`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
-        display: panelState.panelConfig.backgroundType === 1 && panelState.panelConfig.backgroundVideoSrc ? 'none' : 'block',
+        display: panelState.panelConfig.backgroundType === 0 || !panelState.panelConfig.backgroundType ? 'block' : 'none',
       }"
     />
     <video
@@ -693,6 +693,20 @@ function getGroupDotTop(groupId?: number) {
       playsinline
       webkit-playsinline
       preload="auto"
+    />
+    <iframe
+      class="wallpaper-web"
+      :src="(panelState.panelConfig.backgroundType === 2 ? panelState.panelConfig.backgroundWebSrc : '') || undefined"
+      :style="{
+        display: panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebSrc ? 'block' : 'none',
+        filter: `blur(${panelState.panelConfig.backgroundBlur}px)`,
+      }"
+      frameborder="0"
+      scrolling="no"
+      sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+      referrerpolicy="no-referrer"
+      tabindex="-1"
+      aria-hidden="true"
     />
     <div class="mask" :style="{ backgroundColor: `rgba(0,0,0,${panelState.panelConfig.backgroundMaskNumber})` }" />
     <div
@@ -1139,6 +1153,22 @@ html {
   object-position: center;
   pointer-events: none;
   display: block;
+}
+
+/* 动态网页背景：整页 iframe 铺满。
+   同样必须绝对定位——它是根节点的直接子元素，参与文档流会把内容区挤下去。
+   pointer-events:none 让鼠标穿透到图标；缩放略大于容器以模拟“cover”，
+   避免网页自带的留白露出底图。 */
+.wallpaper-web {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  transform: scale(1.02);
+  transform-origin: center center;
 }
 
 .text-shadow {

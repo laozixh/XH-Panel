@@ -40,9 +40,10 @@ declare namespace Panel {
 
     interface panelConfig{
         backgroundImageSrc?:string
-        // 背景类型：0 静态图片，1 动态视频
+        // 背景类型：0 静态图片，1 动态视频，2 动态网页（iframe）
         backgroundType?:number
         backgroundVideoSrc?:string
+        backgroundWebSrc?:string
         backgroundBlur?:number
         backgroundMaskNumber?:number
         iconStyle?:PanelPanelConfigStyleEnum
