@@ -3,7 +3,6 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import type { UploadFileInfo } from 'naive-ui'
 import { NButton, NButtonGroup, NCard, NColorPicker, NGrid, NGridItem, NInput, NInputGroup, NPopconfirm, NSelect, NSpin, NSlider, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui'
 import { getList } from '@/api/system/file'
-import { getList as getWebBackgroundList, installFromUrl, remove as removeWebBackground } from '@/api/panel/webBackground'
 import { RoundCardModal } from '@/components/common'
 import { useAuthStore, usePanelState } from '@/store'
 import { set as setUserConfig } from '@/api/panel/userConfig'
@@ -33,118 +32,9 @@ const wallpaperCountLabel = computed(() => filteredWallpaperList.value.length)
 const backgroundTypeOptions = [
   { label: t('apps.baseSettings.backgroundImage'), value: 0 },
   { label: t('apps.baseSettings.backgroundVideo'), value: 1 },
-  { label: t('apps.baseSettings.backgroundWeb'), value: 2 },
 ]
 
 const uploadAccept = computed(() => (panelState.panelConfig.backgroundType === 1 ? 'video/mp4,video/webm,video/ogg' : 'image/*'))
-
-// ------- 动态网页背景 -------
-// 面板不自带任何网页背景：这类背景通常是第三方作品（例如 MoYu 锦鲤池塘），
-// 内置进镜像既有授权风险又会让镜像暴涨，所以做成“预设一键安装 + 自定义 zip + 上传”。
-// 预设只是一条 zip 地址，安装时由后端下载解压到 uploads/webbackgrounds/<user>/ 下。
-const WEB_BACKGROUND_PRESETS = [
-  {
-    key: 'moyu',
-    name: 'MoYu 锦鲤池塘',
-    url: 'https://github.com/YYTT20261026/moyu/releases/download/v1.2.8/MoYu-1.2.8-Web.zip',
-    homepage: 'https://github.com/YYTT20261026/moyu',
-  },
-]
-
-const webBackgroundList = ref<{ id: string, name: string, url: string, size: number, installedAt: string }[]>([])
-const webBackgroundLoading = ref(false)
-const webBackgroundInstalling = ref('')
-const webBackgroundUploading = ref(false)
-const showWebBackgroundInput = ref(false)
-const webBackgroundUrlInput = ref('')
-
-async function loadWebBackgroundList() {
-  webBackgroundLoading.value = true
-  try {
-    const { data } = await getWebBackgroundList<{ list: { id: string, name: string, url: string, size: number, installedAt: string }[] }>()
-    webBackgroundList.value = data?.list || []
-  }
-  finally {
-    webBackgroundLoading.value = false
-  }
-}
-
-function pickWebBackground(url: string) {
-  panelState.panelConfig.backgroundWebSrc = url
-  panelState.panelConfig.backgroundType = 2
-  setUserConfig({ panel: panelState.panelConfig })
-  ms.success(t('apps.baseSettings.configSaved'))
-}
-
-async function installWebBackground(url: string, name?: string) {
-  if (!url)
-    return
-  webBackgroundInstalling.value = url
-  try {
-    const res = await installFromUrl(url, name)
-    if (res.code === 0) {
-      ms.success(t('apps.baseSettings.webBackgroundInstalled'))
-      await loadWebBackgroundList()
-      if (res.data?.url)
-        pickWebBackground(res.data.url)
-    }
-    else {
-      ms.error(`${t('apps.baseSettings.webBackgroundInstallFailed')}：${res.msg || ''}`)
-    }
-  }
-  catch (e: any) {
-    ms.error(`${t('apps.baseSettings.webBackgroundInstallFailed')}：${e?.message || ''}`)
-  }
-  finally {
-    webBackgroundInstalling.value = ''
-  }
-}
-
-async function removeWebBackgroundItem(id: string) {
-  const res = await removeWebBackground(id)
-  if (res.code === 0) {
-    ms.success(t('apps.baseSettings.webBackgroundRemoved'))
-    if (webBackgroundList.value.some(it => it.url === panelState.panelConfig.backgroundWebSrc))
-      panelState.panelConfig.backgroundWebSrc = ''
-    await loadWebBackgroundList()
-  }
-  else {
-    ms.error(res.msg || '')
-  }
-}
-
-// 上传 zip：走 multipart，字段名 file（后端 UploadImg 只接受图片，所以单独走这个接口）
-async function handleWebBackgroundUploadFinish({ file, event }: { file: UploadFileInfo, event?: ProgressEvent }) {
-  webBackgroundUploading.value = false
-  try {
-    const res = JSON.parse((event?.target as XMLHttpRequest).response)
-    if (res.code === 0) {
-      ms.success(t('apps.baseSettings.webBackgroundInstalled'))
-      await loadWebBackgroundList()
-      if (res.data?.url)
-        pickWebBackground(res.data.url)
-    }
-    else {
-      ms.error(`${t('apps.baseSettings.webBackgroundInstallFailed')}：${res.msg || ''}`)
-    }
-  }
-  catch {
-    ms.error(t('apps.baseSettings.webBackgroundInstallFailed'))
-  }
-  return file
-}
-
-function formatSize(bytes: number) {
-  if (!bytes)
-    return '0 MB'
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
-// 进入网页背景设置时才拉列表，避免每次打开设置面板都发请求
-watch(() => panelState.panelConfig.backgroundType, (v) => {
-  if (v === 2 && webBackgroundList.value.length === 0)
-    loadWebBackgroundList()
-})
 
 async function loadWallpaperList() {
   wallpaperPickerLoading.value = true
@@ -365,105 +255,7 @@ function resetPanelConfig() {
         <span class="mr-[10px]">{{ $t('apps.baseSettings.backgroundType') }}</span>
         <NSelect v-model:value="panelState.panelConfig.backgroundType" :options="backgroundTypeOptions" style="width: 160px" size="small" />
       </div>
-
-      <!-- 动态网页背景：预设安装 / 已安装列表 / 自定义 zip 地址 / 上传 zip -->
-      <div v-if="panelState.panelConfig.backgroundType === 2" class="mt-[8px]">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-slate-500 text-xs">{{ $t('apps.baseSettings.webBackgroundList') }}</span>
-          <NButton size="tiny" quaternary type="info" :loading="webBackgroundLoading" @click="loadWebBackgroundList">
-            {{ $t('apps.baseSettings.wallpaperRefresh') }}
-          </NButton>
-        </div>
-
-        <div v-if="!webBackgroundLoading && webBackgroundList.length === 0" class="text-slate-500 text-xs mb-2">
-          {{ $t('apps.baseSettings.webBackgroundEmpty') }}
-        </div>
-
-        <NGrid v-else cols="1 400:2" :x-gap="8" :y-gap="8">
-          <NGridItem v-for="it in webBackgroundList" :key="it.id">
-            <div
-              class="web-bg-card"
-              :class="{ 'web-bg-card-active': it.url === panelState.panelConfig.backgroundWebSrc }"
-              @click="pickWebBackground(it.url)"
-            >
-              <div class="web-bg-name">{{ it.name }}</div>
-              <div class="web-bg-meta">
-                {{ $t('apps.baseSettings.webBackgroundSize') }} {{ formatSize(it.size) }}
-              </div>
-              <NButton size="tiny" quaternary type="error" @click.stop="removeWebBackgroundItem(it.id)">
-                {{ $t('apps.baseSettings.webBackgroundRemove') }}
-              </NButton>
-            </div>
-          </NGridItem>
-        </NGrid>
-
-        <div class="text-slate-500 text-xs mt-3 mb-1">
-          {{ $t('apps.baseSettings.webBackgroundPreset') }}
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <NButton
-            v-for="p in WEB_BACKGROUND_PRESETS"
-            :key="p.key"
-            size="small"
-            secondary
-            type="primary"
-            :loading="webBackgroundInstalling === p.url"
-            :disabled="!!webBackgroundInstalling"
-            @click="installWebBackground(p.url, p.name)"
-          >
-            {{ p.name }}
-          </NButton>
-        </div>
-
-        <div class="flex items-center mt-[8px]">
-          <span class="mr-[10px]">{{ $t('apps.baseSettings.customImageAddress') }}</span>
-          <NSwitch v-model:value="showWebBackgroundInput" />
-        </div>
-        <div v-if="showWebBackgroundInput" class="mt-1 flex items-center gap-2">
-          <NInput
-            v-model:value="webBackgroundUrlInput"
-            type="text"
-            size="small"
-            clearable
-            :placeholder="$t('apps.baseSettings.webBackgroundUrlPlaceholder')"
-          />
-          <NButton
-            size="small"
-            type="primary"
-            :loading="webBackgroundInstalling === webBackgroundUrlInput"
-            :disabled="!webBackgroundUrlInput || !!webBackgroundInstalling"
-            @click="installWebBackground(webBackgroundUrlInput)"
-          >
-            {{ $t('apps.baseSettings.webBackgroundInstall') }}
-          </NButton>
-        </div>
-
-        <div class="mt-[8px]">
-          <div class="text-slate-500 text-xs mb-1">
-            {{ $t('apps.baseSettings.webBackgroundUpload') }}
-          </div>
-          <NUpload
-            action="/api/panel/webBackground/install"
-            :show-file-list="false"
-            name="file"
-            accept=".zip"
-            :headers="{ token: authStore.token as string }"
-            @start="webBackgroundUploading = true"
-            @finish="handleWebBackgroundUploadFinish"
-            @error="webBackgroundUploading = false"
-          >
-            <NButton size="small" :loading="webBackgroundUploading">
-              {{ $t('apps.baseSettings.webBackgroundUpload') }}
-            </NButton>
-          </NUpload>
-          <div class="text-slate-400 text-xs mt-1">
-            {{ $t('apps.baseSettings.webBackgroundUploadTip') }}
-          </div>
-        </div>
-      </div>
-
       <NUpload
-        v-if="panelState.panelConfig.backgroundType !== 2"
         action="/api/file/uploadImg?fileType=wallpaper"
         :show-file-list="false"
         name="imgfile"
@@ -504,7 +296,7 @@ function resetPanelConfig() {
         </NUploadDragger>
       </NUpload>
 
-      <div v-if="panelState.panelConfig.backgroundType !== 2" class="flex justify-end mt-2">
+      <div class="flex justify-end mt-2">
         <NButton size="small" quaternary type="info" @click="openWallpaperPicker">
           {{ $t('apps.baseSettings.pickWallpaper') }}（{{ wallpaperCountLabel }}）
         </NButton>
@@ -547,11 +339,11 @@ function resetPanelConfig() {
         </div>
       </RoundCardModal>
 
-      <div v-if="panelState.panelConfig.backgroundType !== 2" class="flex items-center mt-[5px]">
+      <div class="flex items-center mt-[5px]">
         <span class="mr-[10px]">{{ $t('apps.baseSettings.customImageAddress') }}</span>
         <NSwitch v-model:value="showWallpaperInput" />
       </div>
-      <div v-if="showWallpaperInput && panelState.panelConfig.backgroundType !== 2" class="mt-1">
+      <div v-if="showWallpaperInput" class="mt-1">
         <NInput
           v-if="panelState.panelConfig.backgroundType === 1"
           v-model:value="panelState.panelConfig.backgroundVideoSrc"
@@ -765,32 +557,5 @@ function resetPanelConfig() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.web-bg-card {
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 10px;
-  padding: 8px 10px;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.web-bg-card-active {
-  border-color: #18a058;
-  box-shadow: 0 0 0 1px #18a058 inset;
-}
-
-.web-bg-name {
-  font-size: 13px;
-  color: #334155;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.web-bg-meta {
-  font-size: 12px;
-  color: #64748b;
-  margin: 2px 0 6px;
 }
 </style>

@@ -10,10 +10,9 @@ const defaultFooterHtml = ''
 export function defaultStatePanelConfig(): Panel.panelConfig {
   return {
     backgroundImageSrc: defaultBackground,
-    // 背景类型：0 静态图片（默认），1 动态视频，2 动态网页（iframe）
+    // 背景类型：0 静态图片（默认），1 动态视频
     backgroundType: 0,
     backgroundVideoSrc: '',
-    backgroundWebSrc: '',
     backgroundBlur: 0,
     backgroundMaskNumber: 0,
     iconStyle: PanelPanelConfigStyleEnum.icon,
