@@ -553,6 +553,16 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateIsMobile)
 })
 
+// 摸鱼模式：只存在内存里，刷新页面即恢复，避免"开了忘记关"
+const slackMode = ref(false)
+
+// 是否把指针事件交给背景网页：摸鱼模式，或网页背景手动开了「允许与背景网页互动」
+const passThroughToBackground = computed(() => {
+  if (panelState.panelConfig.backgroundType !== 2)
+    return false
+  return slackMode.value || !!panelState.panelConfig.backgroundWebInteract
+})
+
 // 前端搜索过滤
 const currentSearchKeyword = ref('')
 
@@ -661,7 +671,13 @@ function getGroupDotTop(groupId?: number) {
 </script>
 
 <template>
-  <div class="w-full h-full sun-main" :class="{ 'web-interact': panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract }">
+  <div
+    class="w-full h-full sun-main"
+    :class="{
+      'web-interact': passThroughToBackground,
+      'slack-mode': slackMode,
+    }"
+  >
     <!--
       注意：背景这里刻意不用 v-if / v-else 切换静态图、视频与网页。
       两分支会让 block 的 dynamicChildren 数量随背景类型变化，而 Vue 是按“下标”
@@ -700,7 +716,7 @@ function getGroupDotTop(groupId?: number) {
       :style="{
         display: panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebSrc ? 'block' : 'none',
         filter: panelState.panelConfig.backgroundWebIgnoreBlur ? 'none' : `blur(${panelState.panelConfig.backgroundBlur}px)`,
-        pointerEvents: panelState.panelConfig.backgroundWebInteract ? 'auto' : 'none',
+        pointerEvents: passThroughToBackground ? 'auto' : 'none',
       }"
       frameborder="0"
       scrolling="no"
@@ -716,14 +732,14 @@ function getGroupDotTop(groupId?: number) {
           ? 'transparent'
           : `rgba(0,0,0,${panelState.panelConfig.backgroundMaskNumber})`,
         // 互动模式下必须让遮罩穿透，否则点击被遮罩吃掉，iframe 收不到指针事件
-        pointerEvents: (panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract) ? 'none' : 'auto',
+        pointerEvents: passThroughToBackground ? 'none' : 'auto',
       }"
     />
     <div
       ref="scrollContainerRef"
       class="absolute w-full h-full overflow-y-auto overflow-x-hidden"
       :class="{
-        'web-pass-through': panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract,
+        'web-pass-through': passThroughToBackground,
         'hide-native-scrollbar': panelState.panelConfig.rightScrollBarShow === false,
         'show-native-scrollbar': panelState.panelConfig.rightScrollBarShow !== false,
       }"
@@ -755,7 +771,7 @@ function getGroupDotTop(groupId?: number) {
           </div>
           <div
             v-if="panelState.panelConfig.searchBoxShow"
-            class="flex items-center justify-between mt-[20px] mx-auto sm:w-full lg:w-[80%]"
+            class="search-box-row flex items-center justify-between mt-[20px] mx-auto sm:w-full lg:w-[80%]"
             :style="{ marginBottom: `${panelState.panelConfig.searchToBelowGapPx ?? 30}px` }"
           >
             <div class="flex-1">
@@ -779,7 +795,7 @@ function getGroupDotTop(groupId?: number) {
 
         <!-- 应用盒子 -->
         <div :style="{ marginLeft: `${panelState.panelConfig.marginX}px`, marginRight: `${panelState.panelConfig.marginX}px` }">
-          <div class="flex justify-center text-white items-center" :style="{ marginTop: `${panelState.panelConfig.searchBoxShow ? 0 : 20}px`, marginBottom: '0px' }">
+          <div class="group-tabs flex justify-center text-white items-center" :style="{ marginTop: `${panelState.panelConfig.searchBoxShow ? 0 : 20}px`, marginBottom: '0px' }">
             <div
               class="cursor-pointer px-4 py-1 rounded-l-full hover:text-[#fef08a] transition-colors"
               :class="currentGroupType === 'website' ? 'bg-white/30' : 'bg-white/10'"
@@ -1050,6 +1066,18 @@ function getGroupDotTop(groupId?: number) {
           </template>
         </NButton>
 
+        <!-- 摸鱼模式：直接藏在背景网页后面，一键隐身 -->
+        <NButton
+          v-if="panelState.panelConfig.backgroundType === 2"
+          :color="slackMode ? '#2f9e44d9' : '#2a2a2a6b'"
+          :title="t('panelHome.slackMode')"
+          @click="slackMode = !slackMode"
+        >
+          <template #icon>
+            <SvgIcon class="text-white font-xl" icon="material-symbols:visibility-off-outline-rounded" />
+          </template>
+        </NButton>
+
         <NButton v-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN" color="#2a2a2a6b" @click="settingModalShow = !settingModalShow">
           <template #icon>
             <SvgIcon class="text-white font-xl" icon="majesticons-applications" />
@@ -1187,17 +1215,26 @@ html {
 }
 
 /* 互动模式：滚动层整层让出指针事件，空白处的点击与滚动落到背景网页；
-   只把每个图标磁贴、页脚和悬浮工具重新放行，点击图标与滚动列表照常可用，
-   磁贴之间的空隙仍然交给背景网页。 */
+   只把每个图标磁贴、搜索框、分组标签、页脚和悬浮工具重新放行，
+   点击图标、使用搜索框与滚动列表照常可用，磁贴之间的空隙仍然交给背景网页。 */
 .web-interact .web-pass-through {
   pointer-events: none;
 }
 
 .web-interact .web-pass-through .app-icon,
+.web-interact .web-pass-through .search-box-row,
+.web-interact .web-pass-through .group-tabs,
 .web-interact .web-pass-through .footer,
 .web-interact .web-pass-through .catalog-dot,
 .web-interact .fixed-element {
   pointer-events: auto;
+}
+
+/* 摸鱼模式：隐藏全部图标，整页交给背景网页，只留搜索框与悬浮工具 */
+.slack-mode .web-pass-through .item-list,
+.slack-mode .web-pass-through .catalog-dot,
+.slack-mode .web-pass-through .footer {
+  visibility: hidden;
 }
 
 .text-shadow {

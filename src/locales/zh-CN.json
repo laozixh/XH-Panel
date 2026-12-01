@@ -279,7 +279,10 @@
     "changeToWanModelSuccess": "已经切换到公网模式（模式状态仅保存在本地）",
     "goToLogin": "前往登录",
     "openLanUrl": "打开局域网地址",
-    "openWanUrl": "打开公网地址"
+    "openWanUrl": "打开公网地址",
+    "slackMode": "摸鱼模式",
+    "slackModeOff": "已退出摸鱼模式",
+    "slackModeOn": "已开启摸鱼模式，图标已隐藏，点击背景网页即可操作"
   },
   "settingUserInfo": {
     "confirmLogoutText": "你确定要退出登录吗？",
