@@ -661,7 +661,7 @@ function getGroupDotTop(groupId?: number) {
 </script>
 
 <template>
-  <div class="w-full h-full sun-main">
+  <div class="w-full h-full sun-main" :class="{ 'web-interact': panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract }">
     <!--
       注意：背景这里刻意不用 v-if / v-else 切换静态图、视频与网页。
       两分支会让 block 的 dynamicChildren 数量随背景类型变化，而 Vue 是按“下标”
@@ -699,7 +699,8 @@ function getGroupDotTop(groupId?: number) {
       :src="(panelState.panelConfig.backgroundType === 2 ? panelState.panelConfig.backgroundWebSrc : '') || undefined"
       :style="{
         display: panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebSrc ? 'block' : 'none',
-        filter: `blur(${panelState.panelConfig.backgroundBlur}px)`,
+        filter: panelState.panelConfig.backgroundWebIgnoreBlur ? 'none' : `blur(${panelState.panelConfig.backgroundBlur}px)`,
+        pointerEvents: panelState.panelConfig.backgroundWebInteract ? 'auto' : 'none',
       }"
       frameborder="0"
       scrolling="no"
@@ -708,11 +709,24 @@ function getGroupDotTop(groupId?: number) {
       tabindex="-1"
       aria-hidden="true"
     />
-    <div class="mask" :style="{ backgroundColor: `rgba(0,0,0,${panelState.panelConfig.backgroundMaskNumber})` }" />
+    <div
+      class="mask"
+      :style="{
+        backgroundColor: (panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebIgnoreMask)
+          ? 'transparent'
+          : `rgba(0,0,0,${panelState.panelConfig.backgroundMaskNumber})`,
+        // 互动模式下必须让遮罩穿透，否则点击被遮罩吃掉，iframe 收不到指针事件
+        pointerEvents: (panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract) ? 'none' : 'auto',
+      }"
+    />
     <div
       ref="scrollContainerRef"
       class="absolute w-full h-full overflow-y-auto overflow-x-hidden"
-      :class="panelState.panelConfig.rightScrollBarShow === false ? 'hide-native-scrollbar' : 'show-native-scrollbar'"
+      :class="{
+        'web-pass-through': panelState.panelConfig.backgroundType === 2 && panelState.panelConfig.backgroundWebInteract,
+        'hide-native-scrollbar': panelState.panelConfig.rightScrollBarShow === false,
+        'show-native-scrollbar': panelState.panelConfig.rightScrollBarShow !== false,
+      }"
     >
       <div
         class="p-2.5 mx-auto"
@@ -1157,8 +1171,9 @@ html {
 
 /* 动态网页背景：整页 iframe 铺满。
    同样必须绝对定位——它是根节点的直接子元素，参与文档流会把内容区挤下去。
-   pointer-events:none 让鼠标穿透到图标；缩放略大于容器以模拟“cover”，
-   避免网页自带的留白露出底图。 */
+   默认 pointer-events:none 让鼠标穿透到图标；打开「允许与背景网页互动」后
+   由内联 style 改成 auto，并把上层滚动层让出来（见 .web-interact 规则）。
+   缩放略大于容器以模拟“cover”，避免网页自带的留白露出底图。 */
 .wallpaper-web {
   position: absolute;
   top: 0;
@@ -1169,6 +1184,20 @@ html {
   pointer-events: none;
   transform: scale(1.02);
   transform-origin: center center;
+}
+
+/* 互动模式：滚动层整层让出指针事件，空白处的点击与滚动落到背景网页；
+   只把每个图标磁贴、页脚和悬浮工具重新放行，点击图标与滚动列表照常可用，
+   磁贴之间的空隙仍然交给背景网页。 */
+.web-interact .web-pass-through {
+  pointer-events: none;
+}
+
+.web-interact .web-pass-through .app-icon,
+.web-interact .web-pass-through .footer,
+.web-interact .web-pass-through .catalog-dot,
+.web-interact .fixed-element {
+  pointer-events: auto;
 }
 
 .text-shadow {

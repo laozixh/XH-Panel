@@ -16,6 +16,11 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     backgroundWebSrc: '',
     backgroundBlur: 0,
     backgroundMaskNumber: 0,
+    // 动态网页背景专用：允许与背景网页互动（指针事件下沉到 iframe）
+    backgroundWebInteract: false,
+    // 动态网页背景专用：忽略全局的模糊 / 遮罩，还原网页原本的样子
+    backgroundWebIgnoreBlur: false,
+    backgroundWebIgnoreMask: false,
     iconStyle: PanelPanelConfigStyleEnum.icon,
     iconTextColor: '#ffffff',
     iconTextInfoHideDescription: false,

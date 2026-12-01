@@ -46,6 +46,9 @@ declare namespace Panel {
         backgroundWebSrc?:string
         backgroundBlur?:number
         backgroundMaskNumber?:number
+        backgroundWebInteract?:boolean
+        backgroundWebIgnoreBlur?:boolean
+        backgroundWebIgnoreMask?:boolean
         iconStyle?:PanelPanelConfigStyleEnum
         iconTextColor?:string
         iconTextInfoHideDescription?:boolean

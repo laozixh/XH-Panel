@@ -416,7 +416,7 @@ function resetPanelConfig() {
         </div>
 
         <div class="flex items-center mt-[8px]">
-          <span class="mr-[10px]">{{ $t('apps.baseSettings.customImageAddress') }}</span>
+          <span class="mr-[10px]">{{ $t('apps.baseSettings.customWebAddress') }}</span>
           <NSwitch v-model:value="showWebBackgroundInput" />
         </div>
         <div v-if="showWebBackgroundInput" class="mt-1 flex items-center gap-2">
@@ -548,7 +548,9 @@ function resetPanelConfig() {
       </RoundCardModal>
 
       <div v-if="panelState.panelConfig.backgroundType !== 2" class="flex items-center mt-[5px]">
-        <span class="mr-[10px]">{{ $t('apps.baseSettings.customImageAddress') }}</span>
+        <span class="mr-[10px]">
+          {{ panelState.panelConfig.backgroundType === 1 ? $t('apps.baseSettings.customVideoAddress') : $t('apps.baseSettings.customImageAddress') }}
+        </span>
         <NSwitch v-model:value="showWallpaperInput" />
       </div>
       <div v-if="showWallpaperInput && panelState.panelConfig.backgroundType !== 2" class="mt-1">
@@ -572,6 +574,25 @@ function resetPanelConfig() {
         <span class="mr-[10px]">{{ $t('apps.baseSettings.mask') }}</span>
         <NSlider v-model:value="panelState.panelConfig.backgroundMaskNumber" class="max-w-[200px]" :step="0.1" :max="1" />
       </div>
+
+      <!-- 动态网页背景：模糊 / 遮罩可以单独关掉，互动开关让鼠标穿透到背景网页 -->
+      <template v-if="panelState.panelConfig.backgroundType === 2">
+        <div class="flex items-center mt-[10px]">
+          <span class="mr-[10px]">{{ $t('apps.baseSettings.webBackgroundIgnoreBlur') }}</span>
+          <NSwitch v-model:value="panelState.panelConfig.backgroundWebIgnoreBlur" />
+        </div>
+        <div class="flex items-center mt-[10px]">
+          <span class="mr-[10px]">{{ $t('apps.baseSettings.webBackgroundIgnoreMask') }}</span>
+          <NSwitch v-model:value="panelState.panelConfig.backgroundWebIgnoreMask" />
+        </div>
+        <div class="flex items-center mt-[10px]">
+          <span class="mr-[10px]">{{ $t('apps.baseSettings.webBackgroundInteract') }}</span>
+          <NSwitch v-model:value="panelState.panelConfig.backgroundWebInteract" />
+        </div>
+        <div v-if="panelState.panelConfig.backgroundWebInteract" class="text-slate-400 text-xs mt-1">
+          {{ $t('apps.baseSettings.webBackgroundInteractTip') }}
+        </div>
+      </template>
     </NCard>
 
     <NCard style="border-radius:10px" class="mt-[10px]" size="small">
