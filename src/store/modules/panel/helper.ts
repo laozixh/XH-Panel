@@ -40,6 +40,8 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     paddingBottom: 0,
     footerHtml: defaultFooterHtml,
     netModeChangeButtonShow: true,
+    // 摸鱼模式：打开后隐藏图标、搜索框、分组标签、时钟等全部内容，把页面交给背景网页
+    slackMode: false,
     floatingToolsPosition: 'right-top',
     leftCatalogShow: true,
     rightScrollBarShow: true,

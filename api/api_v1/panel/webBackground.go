@@ -57,6 +57,11 @@ type webBackgroundMeta struct {
 	Source      string `json:"source"`
 	InstalledAt string `json:"installedAt"`
 	Size        int64  `json:"size"`
+	// Candidates 是压缩包里所有可当入口的 html 文件（相对路径）。
+	// 只有在没有 index.html、需要用户自己挑一个的时候才有值。
+	Candidates []string `json:"candidates,omitempty"`
+	// NeedEntry 为 true 表示还没定入口，前端要弹出选择框让用户选。
+	NeedEntry bool `json:"needEntry,omitempty"`
 }
 
 // sanitizeID 只允许安全字符，避免用 id 拼路径时被穿越。
@@ -77,25 +82,42 @@ func readWebBackgroundMeta(dir string, userId uint) (webBackgroundMeta, bool) {
 	if b, err := os.ReadFile(filepath.Join(dir, "meta.json")); err == nil {
 		_ = json.Unmarshal(b, &meta)
 	}
-	// 没有 meta.json 也照样列出来（用户可能直接把文件夹拷进目录）
-	if meta.Entry == "" {
-		meta.Entry = "index.html"
-	}
-	if ok, _ := cmn.PathExists(filepath.Join(dir, filepath.FromSlash(meta.Entry))); !ok {
-		// 常见情况：包里多套了一层目录
-		if found := findEntry(dir); found != "" {
-			meta.Entry = found
-		} else {
-			return meta, false
-		}
-	}
 	if meta.ID == "" {
 		meta.ID = filepath.Base(dir)
 	}
 	if meta.Name == "" {
 		meta.Name = meta.ID
 	}
-	meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userId), meta.ID, meta.Entry)
+
+	// 入口是否已经确定：meta.Entry 有值且文件真实存在
+	hasEntry := false
+	if meta.Entry != "" {
+		if ok, _ := cmn.PathExists(filepath.Join(dir, filepath.FromSlash(meta.Entry))); ok {
+			hasEntry = true
+		}
+	}
+	if !hasEntry {
+		// 常见情况：包里多套了一层目录
+		if found := findEntry(dir); found != "" {
+			meta.Entry = found
+			hasEntry = true
+		}
+	}
+	if !hasEntry {
+		// 没有 index.html：把包里的 html 都列出来，等用户在界面上挑一个
+		candidates := htmlCandidates(dir, 40)
+		if len(candidates) == 0 {
+			return meta, false
+		}
+		meta.Entry = ""
+		meta.Candidates = candidates
+		meta.NeedEntry = true
+		meta.URL = ""
+	} else {
+		meta.Candidates = nil
+		meta.NeedEntry = false
+		meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userId), meta.ID, meta.Entry)
+	}
 	meta.Size = dirSize(dir)
 	return meta, true
 }
@@ -131,6 +153,64 @@ func findEntry(dir string) string {
 		}
 	}
 	return ""
+}
+
+// isHTMLFile 判断文件名是不是 html 页面。
+func isHTMLFile(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".html", ".htm":
+		return true
+	}
+	return false
+}
+
+// htmlCandidates 收集 dir 下所有可当入口的 html 文件（相对路径，正斜杠）。
+//
+// 之所以不强制叫 index.html：不少网页背景包把主页面命名成 start.html / home.html，
+// 甚至一个包里带好几个 html（主题切换、演示页）。这里把能找到的都列出来，
+// 让用户在界面上自己挑，index.html 排最前（绝大多数情况它就是对的那个）。
+func htmlCandidates(dir string, limit int) []string {
+	if limit <= 0 {
+		limit = 40
+	}
+	out := []string{}
+	root := filepath.Clean(dir)
+	// 只看三层，包得太深的目录基本不是正常的网页背景包
+	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err != nil || info == nil || info.IsDir() {
+			return nil
+		}
+		rel, relErr := filepath.Rel(root, p)
+		if relErr != nil {
+			return nil
+		}
+		rel = filepath.ToSlash(rel)
+		if strings.Count(rel, "/") > 2 {
+			return nil
+		}
+		if !isHTMLFile(rel) {
+			return nil
+		}
+		out = append(out, rel)
+		if len(out) >= limit {
+			return io.EOF
+		}
+		return nil
+	})
+	// index.html 优先，其余按路径排序，保证每次列出来的顺序稳定
+	sort.SliceStable(out, func(i, j int) bool {
+		iIdx := strings.EqualFold(path.Base(out[i]), "index.html")
+		jIdx := strings.EqualFold(path.Base(out[j]), "index.html")
+		if iIdx != jIdx {
+			return iIdx
+		}
+		if iIdx && jIdx {
+			// 都在根目录的 index.html 更优先
+			return strings.Count(out[i], "/") < strings.Count(out[j], "/")
+		}
+		return out[i] < out[j]
+	})
+	return out
 }
 
 func dirSize(dir string) int64 {
@@ -212,6 +292,9 @@ func extractZip(r *zip.Reader, dest string) error {
 }
 
 // installZipFile 解压一个 zip 文件到 userId 下的新目录，返回元信息。
+//
+// 找不到 index.html 时不再直接报错：把包里所有 html 列进 meta.Candidates
+// 并置 NeedEntry，交给前端弹窗让用户选，选完再调 SetEntry 定下来。
 func installZipFile(userId uint, zipPath string, name string, source string) (webBackgroundMeta, error) {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -224,15 +307,7 @@ func installZipFile(userId uint, zipPath string, name string, source string) (we
 		return webBackgroundMeta{}, err
 	}
 
-	id := sanitizeID(name)
-	if id == "" {
-		id = "web"
-	}
-	if len(id) > 40 {
-		id = id[:40]
-	}
-	id = fmt.Sprintf("%s-%s", id, cmn.Md5(fmt.Sprintf("%s%d", name, time.Now().UnixNano()))[:8])
-
+	id := newWebBackgroundID(name)
 	dest := filepath.Join(root, id)
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return webBackgroundMeta{}, err
@@ -242,12 +317,85 @@ func installZipFile(userId uint, zipPath string, name string, source string) (we
 		return webBackgroundMeta{}, err
 	}
 
+	meta := webBackgroundMeta{
+		ID:          id,
+		Name:        name,
+		Source:      source,
+		InstalledAt: time.Now().Format("2006-01-02 15:04:05"),
+	}
+
 	entry := findEntry(dest)
 	if entry == "" {
-		_ = os.RemoveAll(dest)
-		return webBackgroundMeta{}, fmt.Errorf("压缩包里没有找到 index.html")
+		candidates := htmlCandidates(dest, 40)
+		if len(candidates) == 0 {
+			_ = os.RemoveAll(dest)
+			return webBackgroundMeta{}, fmt.Errorf("压缩包里没有找到 html 页面")
+		}
+		meta.Candidates = candidates
+		meta.NeedEntry = true
+	} else {
+		if err := flattenEntry(dest, entry); err != nil {
+			_ = os.RemoveAll(dest)
+			return webBackgroundMeta{}, err
+		}
+		meta.Entry = "index.html"
 	}
-	if err := flattenEntry(dest, entry); err != nil {
+	writeMetaFile(dest, meta)
+
+	if !meta.NeedEntry {
+		meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userId), meta.ID, meta.Entry)
+	}
+	meta.Size = dirSize(dest)
+	return meta, nil
+}
+
+// newWebBackgroundID 生成安全且不重复的目录名。
+func newWebBackgroundID(name string) string {
+	id := sanitizeID(name)
+	if id == "" {
+		id = "web"
+	}
+	if len(id) > 40 {
+		id = id[:40]
+	}
+	return fmt.Sprintf("%s-%s", id, cmn.Md5(fmt.Sprintf("%s%d", name, time.Now().UnixNano()))[:8])
+}
+
+// writeMetaFile 把元信息写进目录，忽略错误（meta.json 只是加速读取的缓存）。
+func writeMetaFile(dir string, meta webBackgroundMeta) {
+	stored := meta
+	stored.Candidates = nil
+	stored.NeedEntry = false
+	stored.URL = ""
+	stored.Size = 0
+	if b, err := json.MarshalIndent(stored, "", "  "); err == nil {
+		_ = os.WriteFile(filepath.Join(dir, "meta.json"), b, 0o644)
+	}
+}
+
+// installHTMLFile 安装单个 html 文件作为网页背景。
+//
+// 单文件背景没有资源目录，所以只把这一个文件拷进目录。
+// 如果这个 html 依赖同目录下的 js/css，那它本来就该打成 zip 上传。
+func installHTMLFile(userId uint, htmlPath string, origName string) (webBackgroundMeta, error) {
+	name := strings.TrimSuffix(origName, path.Ext(origName))
+	if strings.TrimSpace(name) == "" {
+		name = "web-background"
+	}
+
+	root := webBackgroundRoot(userId)
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return webBackgroundMeta{}, err
+	}
+	id := newWebBackgroundID(name)
+	dest := filepath.Join(root, id)
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		return webBackgroundMeta{}, err
+	}
+
+	entry := "index.html"
+	target := filepath.Join(dest, entry)
+	if err := copyFile(htmlPath, target); err != nil {
 		_ = os.RemoveAll(dest)
 		return webBackgroundMeta{}, err
 	}
@@ -255,16 +403,33 @@ func installZipFile(userId uint, zipPath string, name string, source string) (we
 	meta := webBackgroundMeta{
 		ID:          id,
 		Name:        name,
-		Entry:       "index.html",
-		Source:      source,
+		Entry:       entry,
+		Source:      "upload-html",
 		InstalledAt: time.Now().Format("2006-01-02 15:04:05"),
 	}
-	if b, err := json.MarshalIndent(meta, "", "  "); err == nil {
-		_ = os.WriteFile(filepath.Join(dest, "meta.json"), b, 0o644)
-	}
+	writeMetaFile(dest, meta)
 	meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userId), meta.ID, meta.Entry)
 	meta.Size = dirSize(dest)
 	return meta, nil
+}
+
+func copyFile(src string, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	// 单文件上限 8MB，够放任何一个手写/导出的背景页面
+	_, copyErr := io.Copy(out, io.LimitReader(in, 8<<20))
+	closeErr := out.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	return closeErr
 }
 
 type webBackgroundListResp struct {
@@ -300,13 +465,19 @@ func (a *WebBackground) List(c *gin.Context) {
 func (a *WebBackground) Install(c *gin.Context) {
 	userInfo, _ := base.GetCurrentUserInfo(c)
 
-	// 1) 上传 zip
+	// 1) 上传 zip 或单个 html
 	if f, err := c.FormFile("file"); err == nil && f != nil {
 		if f.Size > 256<<20 {
-			apiReturn.ErrorByCodeAndMsg(c, 1301, "压缩包超过 256MB")
+			apiReturn.ErrorByCodeAndMsg(c, 1301, "文件超过 256MB")
 			return
 		}
-		tmp, err := os.CreateTemp("", "xh-webbg-*.zip")
+		ext := strings.ToLower(path.Ext(f.Filename))
+		isHTML := ext == ".html" || ext == ".htm"
+		if !isHTML && ext != ".zip" {
+			apiReturn.ErrorByCodeAndMsg(c, 1301, "只支持 .zip 或 .html 文件")
+			return
+		}
+		tmp, err := os.CreateTemp("", "xh-webbg-*"+ext)
 		if err != nil {
 			apiReturn.Error(c, err.Error())
 			return
@@ -318,11 +489,16 @@ func (a *WebBackground) Install(c *gin.Context) {
 			apiReturn.Error(c, err.Error())
 			return
 		}
-		name := strings.TrimSuffix(f.Filename, path.Ext(f.Filename))
-		if name == "" {
-			name = "web-background"
+		var meta webBackgroundMeta
+		if isHTML {
+			meta, err = installHTMLFile(userInfo.ID, tmpPath, f.Filename)
+		} else {
+			name := strings.TrimSuffix(f.Filename, path.Ext(f.Filename))
+			if name == "" {
+				name = "web-background"
+			}
+			meta, err = installZipFile(userInfo.ID, tmpPath, name, "upload")
 		}
-		meta, err := installZipFile(userInfo.ID, tmpPath, name, "upload")
 		if err != nil {
 			apiReturn.Error(c, err.Error())
 			return
@@ -402,6 +578,64 @@ func (a *WebBackground) Install(c *gin.Context) {
 		apiReturn.Error(c, err.Error())
 		return
 	}
+	apiReturn.SuccessData(c, meta)
+}
+
+// SetEntry 给一个还没定入口的网页背景指定入口 html。
+//
+// 用途：压缩包里没有 index.html（或者用户想换成包里的另一个 html），
+// 由前端弹出候选列表让用户选，选中的相对路径交给这里落盘。
+func (a *WebBackground) SetEntry(c *gin.Context) {
+	userInfo, _ := base.GetCurrentUserInfo(c)
+	req := struct {
+		ID    string `json:"id"`
+		Entry string `json:"entry"`
+	}{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apiReturn.ErrorParamFomat(c, err.Error())
+		return
+	}
+	id := sanitizeID(req.ID)
+	entry := strings.TrimSpace(strings.ReplaceAll(req.Entry, "\\", "/"))
+	if id == "" || entry == "" {
+		apiReturn.ErrorParamFomat(c, "id 和 entry 不能为空")
+		return
+	}
+
+	root := filepath.Clean(webBackgroundRoot(userInfo.ID))
+	dir := filepath.Join(root, id)
+	if dir != root && !strings.HasPrefix(dir, root+string(os.PathSeparator)) {
+		apiReturn.ErrorParamFomat(c, "id 不合法")
+		return
+	}
+
+	// 入口必须是这个目录里真实存在的 html，防止用 ../ 指到别处
+	rel := strings.TrimPrefix(path.Clean("/"+entry), "/")
+	if !isHTMLFile(rel) {
+		apiReturn.ErrorParamFomat(c, "入口必须是 html 文件")
+		return
+	}
+	target := filepath.Join(dir, filepath.FromSlash(rel))
+	if target != dir && !strings.HasPrefix(target, dir+string(os.PathSeparator)) {
+		apiReturn.ErrorParamFomat(c, "entry 不合法")
+		return
+	}
+	if ok, _ := cmn.PathExists(target); !ok {
+		apiReturn.ErrorByCodeAndMsg(c, 1300, "该 html 文件不存在")
+		return
+	}
+
+	meta, ok := readWebBackgroundMeta(dir, userInfo.ID)
+	if !ok {
+		apiReturn.ErrorByCodeAndMsg(c, 1300, "网页背景不存在")
+		return
+	}
+	meta.Entry = rel
+	meta.Candidates = nil
+	meta.NeedEntry = false
+	writeMetaFile(dir, meta)
+	meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userInfo.ID), meta.ID, meta.Entry)
+	meta.Size = dirSize(dir)
 	apiReturn.SuccessData(c, meta)
 }
 

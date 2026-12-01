@@ -81,6 +81,8 @@
       "searchBarShow": "Configuration saved",
       "show": "Show",
       "showTitle": "Show title",
+      "slackMode": "Slack mode",
+      "slackModeTip": "Hides icons, the search box, group tabs and the clock, handing the whole page to the background website",
       "smallIcon": "Small icon",
       "textContent": "Text content",
       "topMargin": "Top margin",
@@ -105,8 +107,15 @@
       "webBackgroundRemoved": "Removed",
       "webBackgroundSize": "Size",
       "webBackgroundUpload": "Upload a page package (zip)",
-      "webBackgroundUploadTip": "The zip must contain index.html at its root",
-      "webBackgroundUrlPlaceholder": "Zip URL, e.g. https://example.com/bg.zip"
+      "webBackgroundUploadTip": "index.html at the root is preferred; if it is missing you can pick any html in the package",
+      "webBackgroundUrlPlaceholder": "Zip URL, e.g. https://example.com/bg.zip",
+      "webBackgroundUploadHtml": "Upload a page (html)",
+      "webBackgroundUploadHtmlTip": "A single html file, for self-contained static backgrounds",
+      "webBackgroundPickEntry": "Choose the entry page",
+      "webBackgroundPickEntryTip": "This package has no index.html. Pick the page to use as the background",
+      "webBackgroundEntrySaved": "Entry page saved",
+      "webBackgroundNeedEntry": "Pick a page",
+      "webBackgroundUse": "Use"
     },
     "exportImport": {
       "appName": "Export/Import",
@@ -282,7 +291,8 @@
     "openWanUrl": "Open WAN URL",
     "slackMode": "Slack off",
     "slackModeOff": "Slack mode off",
-    "slackModeOn": "Slack mode on: icons hidden, the background page is clickable"
+    "slackModeOn": "Slack mode on: icons hidden, the background page is clickable",
+    "slackModeExit": "Exit slack mode"
   },
   "settingUserInfo": {
     "confirmLogoutText": "Are you sure you want to logout?",

@@ -3,7 +3,7 @@ import { NDivider, NGradientText } from 'naive-ui'
 import srcSvglogo from '@/assets/logo.svg'
 import srcGithub from '@/assets/about_image/github.png'
 
-const versionName = '1.15'
+const versionName = '1.16'
 </script>
 
 <template>

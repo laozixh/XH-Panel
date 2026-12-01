@@ -553,8 +553,9 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateIsMobile)
 })
 
-// 摸鱼模式：只存在内存里，刷新页面即恢复，避免"开了忘记关"
-const slackMode = ref(false)
+// 摸鱼模式：配置项保存在 panelConfig 里（和「切换网络模式」一样在风格设置的内容区域里开关），
+// 打开后隐藏图标、搜索框、分组标签、时钟和页脚，把整页交给背景网页。
+const slackMode = computed(() => !!panelState.panelConfig.slackMode)
 
 // 是否把指针事件交给背景网页：摸鱼模式，或网页背景手动开了「允许与背景网页互动」
 const passThroughToBackground = computed(() => {
@@ -562,6 +563,12 @@ const passThroughToBackground = computed(() => {
     return false
   return slackMode.value || !!panelState.panelConfig.backgroundWebInteract
 })
+
+function setSlackMode(value: boolean) {
+  panelState.panelConfig.slackMode = value
+  // 和切换网络模式一样，落到本地存储，刷新后保持
+  panelState.recordState()
+}
 
 // 前端搜索过滤
 const currentSearchKeyword = ref('')
@@ -756,7 +763,7 @@ function getGroupDotTop(groupId?: number) {
       >
         <!-- 头 -->
         <div class="mx-[auto] w-[80%]">
-          <div v-if="panelState.panelConfig.topHeaderShow" class="flex mx-[auto] items-center justify-center text-white">
+          <div v-if="panelState.panelConfig.topHeaderShow" class="top-header flex mx-[auto] items-center justify-center text-white">
             <div class="logo">
               <span class="text-2xl md:text-6xl font-bold text-shadow">
                 {{ panelState.panelConfig.logoText }}
@@ -792,6 +799,10 @@ function getGroupDotTop(groupId?: number) {
             </div>
           </div>
         </div>
+
+        <!-- 摸鱼模式：整块内容都藏起来，鼠标全交给背景网页。
+             退出方式与切换网络模式一致：风格设置 → 内容区域里的开关，
+             或右下角悬浮工具条上的那只眼睛按钮。 -->
 
         <!-- 应用盒子 -->
         <div :style="{ marginLeft: `${panelState.panelConfig.marginX}px`, marginRight: `${panelState.panelConfig.marginX}px` }">
@@ -1071,7 +1082,7 @@ function getGroupDotTop(groupId?: number) {
           v-if="panelState.panelConfig.backgroundType === 2"
           :color="slackMode ? '#2f9e44d9' : '#2a2a2a6b'"
           :title="t('panelHome.slackMode')"
-          @click="slackMode = !slackMode"
+          @click="setSlackMode(!slackMode)"
         >
           <template #icon>
             <SvgIcon class="text-white font-xl" icon="material-symbols:visibility-off-outline-rounded" />
@@ -1230,11 +1241,21 @@ html {
   pointer-events: auto;
 }
 
-/* 摸鱼模式：隐藏全部图标，整页交给背景网页，只留搜索框与悬浮工具 */
+/* 摸鱼模式：把内容区整块藏起来（图标、分组标签、搜索框、时钟、页脚、左侧目录），
+   页面全交给背景网页；只保留右下角悬浮工具条，用来切回去。 */
 .slack-mode .web-pass-through .item-list,
 .slack-mode .web-pass-through .catalog-dot,
-.slack-mode .web-pass-through .footer {
+.slack-mode .web-pass-through .footer,
+.slack-mode .web-pass-through .search-box-row,
+.slack-mode .web-pass-through .group-tabs,
+.slack-mode .web-pass-through .top-header {
   visibility: hidden;
+}
+
+/* 摸鱼模式下搜索框和分组标签都隐藏了，它们不能再抢指针事件 */
+.slack-mode .web-pass-through .search-box-row,
+.slack-mode .web-pass-through .group-tabs {
+  pointer-events: none;
 }
 
 .text-shadow {

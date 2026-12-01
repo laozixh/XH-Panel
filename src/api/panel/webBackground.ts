@@ -8,6 +8,8 @@ export interface WebBackgroundItem {
   source: string
   installedAt: string
   size: number
+  candidates?: string[]
+  needEntry?: boolean
 }
 
 export function getList<T = { list: WebBackgroundItem[] }>() {
@@ -29,5 +31,13 @@ export function remove<T>(id: string) {
   return post<T>({
     url: '/panel/webBackground/delete',
     data: { id },
+  })
+}
+
+// 给一个还没定入口的网页背景指定 html 页面
+export function setEntry<T = WebBackgroundItem>(id: string, entry: string) {
+  return post<T>({
+    url: '/panel/webBackground/setEntry',
+    data: { id, entry },
   })
 }

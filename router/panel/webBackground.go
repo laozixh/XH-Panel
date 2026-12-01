@@ -13,6 +13,7 @@ func InitWebBackground(router *gin.RouterGroup) {
 	{
 		r.POST("/panel/webBackground/list", webBackground.List)
 		r.POST("/panel/webBackground/install", webBackground.Install)
+		r.POST("/panel/webBackground/setEntry", webBackground.SetEntry)
 		r.POST("/panel/webBackground/delete", webBackground.Delete)
 	}
 }

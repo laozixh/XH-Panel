@@ -69,6 +69,7 @@ declare namespace Panel {
         paddingBottom?:number
         footerHtml?:string
         netModeChangeButtonShow?:boolean
+        slackMode?:boolean
         floatingToolsPosition?: 'right-top' | 'right-middle' | 'right-bottom'
         leftCatalogShow?: boolean
         rightScrollBarShow?: boolean

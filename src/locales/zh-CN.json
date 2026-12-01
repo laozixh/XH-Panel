@@ -81,6 +81,8 @@
       "searchBarShow": "配置已保存",
       "show": "显示",
       "showTitle": "显示标题",
+      "slackMode": "摸鱼模式",
+      "slackModeTip": "打开后隐藏图标、搜索框、分组标签、时钟等全部内容，整页交给背景网页",
       "smallIcon": "小图标",
       "textContent": "文本内容",
       "topMargin": "上边距",
@@ -105,8 +107,15 @@
       "webBackgroundRemoved": "已删除",
       "webBackgroundSize": "体积",
       "webBackgroundUpload": "上传网页包（zip）",
-      "webBackgroundUploadTip": "压缩包根目录需要有 index.html",
-      "webBackgroundUrlPlaceholder": "网页背景 zip 地址，例如 https://example.com/bg.zip"
+      "webBackgroundUploadTip": "压缩包根目录优先使用 index.html；没有时会列出包内所有 html 让你选",
+      "webBackgroundUrlPlaceholder": "网页背景 zip 地址，例如 https://example.com/bg.zip",
+      "webBackgroundUploadHtml": "上传网页文件（html）",
+      "webBackgroundUploadHtmlTip": "单个 html 文件，适合自包含的静态背景",
+      "webBackgroundPickEntry": "选择入口页面",
+      "webBackgroundPickEntryTip": "这个包里没有 index.html，请选择要用作背景的页面",
+      "webBackgroundEntrySaved": "已设置入口页面",
+      "webBackgroundNeedEntry": "待选择页面",
+      "webBackgroundUse": "使用"
     },
     "exportImport": {
       "appName": "导出导入",
@@ -282,7 +291,8 @@
     "openWanUrl": "打开公网地址",
     "slackMode": "摸鱼模式",
     "slackModeOff": "已退出摸鱼模式",
-    "slackModeOn": "已开启摸鱼模式，图标已隐藏，点击背景网页即可操作"
+    "slackModeOn": "已开启摸鱼模式，图标已隐藏，点击背景网页即可操作",
+    "slackModeExit": "退出摸鱼模式"
   },
   "settingUserInfo": {
     "confirmLogoutText": "你确定要退出登录吗？",

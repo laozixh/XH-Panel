@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import type { UploadFileInfo } from 'naive-ui'
 import { NButton, NButtonGroup, NCard, NColorPicker, NGrid, NGridItem, NInput, NInputGroup, NPopconfirm, NSelect, NSpin, NSlider, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui'
 import { getList } from '@/api/system/file'
-import { getList as getWebBackgroundList, installFromUrl, remove as removeWebBackground } from '@/api/panel/webBackground'
+import { getList as getWebBackgroundList, installFromUrl, remove as removeWebBackground, setEntry as setWebBackgroundEntry } from '@/api/panel/webBackground'
 import { RoundCardModal } from '@/components/common'
 import { useAuthStore, usePanelState } from '@/store'
 import { set as setUserConfig } from '@/api/panel/userConfig'
@@ -51,17 +51,28 @@ const WEB_BACKGROUND_PRESETS = [
   },
 ]
 
-const webBackgroundList = ref<{ id: string, name: string, url: string, size: number, installedAt: string }[]>([])
+interface WebBgItem {
+  id: string
+  name: string
+  url: string
+  size: number
+  installedAt: string
+  candidates?: string[]
+  needEntry?: boolean
+}
+
+const webBackgroundList = ref<WebBgItem[]>([])
 const webBackgroundLoading = ref(false)
 const webBackgroundInstalling = ref('')
 const webBackgroundUploading = ref(false)
+const webBackgroundHtmlUploading = ref(false)
 const showWebBackgroundInput = ref(false)
 const webBackgroundUrlInput = ref('')
 
 async function loadWebBackgroundList() {
   webBackgroundLoading.value = true
   try {
-    const { data } = await getWebBackgroundList<{ list: { id: string, name: string, url: string, size: number, installedAt: string }[] }>()
+    const { data } = await getWebBackgroundList<{ list: WebBgItem[] }>()
     webBackgroundList.value = data?.list || []
   }
   finally {
@@ -85,7 +96,9 @@ async function installWebBackground(url: string, name?: string) {
     if (res.code === 0) {
       ms.success(t('apps.baseSettings.webBackgroundInstalled'))
       await loadWebBackgroundList()
-      if (res.data?.url)
+      if (res.data?.needEntry)
+        openEntryPicker(res.data)
+      else if (res.data?.url)
         pickWebBackground(res.data.url)
     }
     else {
@@ -116,12 +129,15 @@ async function removeWebBackgroundItem(id: string) {
 // 上传 zip：走 multipart，字段名 file（后端 UploadImg 只接受图片，所以单独走这个接口）
 async function handleWebBackgroundUploadFinish({ file, event }: { file: UploadFileInfo, event?: ProgressEvent }) {
   webBackgroundUploading.value = false
+  webBackgroundHtmlUploading.value = false
   try {
     const res = JSON.parse((event?.target as XMLHttpRequest).response)
     if (res.code === 0) {
       ms.success(t('apps.baseSettings.webBackgroundInstalled'))
       await loadWebBackgroundList()
-      if (res.data?.url)
+      if (res.data?.needEntry)
+        openEntryPicker(res.data)
+      else if (res.data?.url)
         pickWebBackground(res.data.url)
     }
     else {
@@ -138,6 +154,60 @@ function formatSize(bytes: number) {
   if (!bytes)
     return '0 MB'
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+// 卡片上的使用开关：打开就切换到这个背景，关掉就清空（回到同一张静态底图）
+function toggleWebBackground(item: { url: string, needEntry?: boolean }, on: boolean) {
+  if (item.needEntry || !item.url)
+    return
+  if (on) {
+    pickWebBackground(item.url)
+    return
+  }
+  // 只有正在用的那个才允许关掉，避免误清空别的条目
+  if (panelState.panelConfig.backgroundWebSrc === item.url) {
+    panelState.panelConfig.backgroundWebSrc = ''
+    setUserConfig({ panel: panelState.panelConfig })
+    ms.success(t('apps.baseSettings.configSaved'))
+  }
+}
+
+// 压缩包里没有 index.html 时，让用户从列出的 html 里挑一个当入口
+const entryPickerShow = ref(false)
+const entryPickerSaving = ref(false)
+const entryPickerItem = ref<{ id: string, name: string, candidates?: string[] } | null>(null)
+const entryPickerValue = ref('')
+
+function openEntryPicker(item: { id: string, name: string, candidates?: string[] }) {
+  entryPickerItem.value = item
+  entryPickerValue.value = item.candidates?.[0] || ''
+  entryPickerShow.value = true
+}
+
+const entryPickerOptions = computed(() => (entryPickerItem.value?.candidates || []).map(it => ({ label: it, value: it })))
+
+async function confirmEntryPicker() {
+  const item = entryPickerItem.value
+  const entry = entryPickerValue.value
+  if (!item || !entry)
+    return
+  entryPickerSaving.value = true
+  try {
+    const res = await setWebBackgroundEntry(item.id, entry)
+    if (res.code === 0) {
+      ms.success(t('apps.baseSettings.webBackgroundEntrySaved'))
+      entryPickerShow.value = false
+      await loadWebBackgroundList()
+      if (res.data?.url)
+        pickWebBackground(res.data.url)
+    }
+    else {
+      ms.error(res.msg || '')
+    }
+  }
+  finally {
+    entryPickerSaving.value = false
+  }
 }
 
 // 进入网页背景设置时才拉列表，避免每次打开设置面板都发请求
@@ -383,16 +453,40 @@ function resetPanelConfig() {
           <NGridItem v-for="it in webBackgroundList" :key="it.id">
             <div
               class="web-bg-card"
-              :class="{ 'web-bg-card-active': it.url === panelState.panelConfig.backgroundWebSrc }"
-              @click="pickWebBackground(it.url)"
+              :class="{ 'web-bg-card-active': !!it.url && it.url === panelState.panelConfig.backgroundWebSrc }"
+              @click="it.needEntry ? openEntryPicker(it) : pickWebBackground(it.url)"
             >
-              <div class="web-bg-name">{{ it.name }}</div>
-              <div class="web-bg-meta">
-                {{ $t('apps.baseSettings.webBackgroundSize') }} {{ formatSize(it.size) }}
+              <div class="flex items-center justify-between gap-2">
+                <div class="web-bg-name">{{ it.name }}</div>
+                <NSwitch
+                  size="small"
+                  :value="!!it.url && it.url === panelState.panelConfig.backgroundWebSrc"
+                  :disabled="it.needEntry"
+                  @update:value="(v: boolean) => toggleWebBackground(it, v)"
+                />
               </div>
-              <NButton size="tiny" quaternary type="error" @click.stop="removeWebBackgroundItem(it.id)">
-                {{ $t('apps.baseSettings.webBackgroundRemove') }}
-              </NButton>
+              <div class="web-bg-meta">
+                <template v-if="it.needEntry">
+                  {{ $t('apps.baseSettings.webBackgroundNeedEntry') }}
+                </template>
+                <template v-else>
+                  {{ $t('apps.baseSettings.webBackgroundSize') }} {{ formatSize(it.size) }}
+                </template>
+              </div>
+              <div class="flex items-center gap-1">
+                <NButton
+                  v-if="it.needEntry"
+                  size="tiny"
+                  quaternary
+                  type="primary"
+                  @click.stop="openEntryPicker(it)"
+                >
+                  {{ $t('apps.baseSettings.webBackgroundPickEntry') }}
+                </NButton>
+                <NButton size="tiny" quaternary type="error" @click.stop="removeWebBackgroundItem(it.id)">
+                  {{ $t('apps.baseSettings.webBackgroundRemove') }}
+                </NButton>
+              </div>
             </div>
           </NGridItem>
         </NGrid>
@@ -458,6 +552,30 @@ function resetPanelConfig() {
           </NUpload>
           <div class="text-slate-400 text-xs mt-1">
             {{ $t('apps.baseSettings.webBackgroundUploadTip') }}
+          </div>
+        </div>
+
+        <!-- 单个 html 文件：和 zip 走同一个接口，后端按扩展名分辨 -->
+        <div class="mt-[8px]">
+          <div class="text-slate-500 text-xs mb-1">
+            {{ $t('apps.baseSettings.webBackgroundUploadHtml') }}
+          </div>
+          <NUpload
+            action="/api/panel/webBackground/install"
+            :show-file-list="false"
+            name="file"
+            accept=".html,.htm"
+            :headers="{ token: authStore.token as string }"
+            @start="webBackgroundHtmlUploading = true"
+            @finish="handleWebBackgroundUploadFinish"
+            @error="webBackgroundHtmlUploading = false"
+          >
+            <NButton size="small" :loading="webBackgroundHtmlUploading">
+              {{ $t('apps.baseSettings.webBackgroundUploadHtml') }}
+            </NButton>
+          </NUpload>
+          <div class="text-slate-400 text-xs mt-1">
+            {{ $t('apps.baseSettings.webBackgroundUploadHtmlTip') }}
           </div>
         </div>
       </div>
@@ -547,6 +665,34 @@ function resetPanelConfig() {
         </div>
       </RoundCardModal>
 
+      <!-- 入口页面选择：压缩包里没有 index.html 时弹出 -->
+      <RoundCardModal v-model:show="entryPickerShow" style="max-width: 560px;" size="small" :title="$t('apps.baseSettings.webBackgroundPickEntry')">
+        <div class="min-h-[90px]">
+          <div class="text-slate-500 text-xs mb-2">
+            {{ $t('apps.baseSettings.webBackgroundPickEntryTip') }}
+          </div>
+          <div v-if="entryPickerItem?.name" class="text-slate-600 text-xs mb-2">
+            {{ entryPickerItem.name }}
+          </div>
+          <NSelect
+            v-model:value="entryPickerValue"
+            size="small"
+            :options="entryPickerOptions"
+            :placeholder="$t('apps.baseSettings.webBackgroundPickEntry')"
+          />
+        </div>
+        <template #footer>
+          <div class="flex justify-end gap-2">
+            <NButton size="small" @click="entryPickerShow = false">
+              {{ $t('common.cancel') }}
+            </NButton>
+            <NButton size="small" type="primary" :loading="entryPickerSaving" :disabled="!entryPickerValue" @click="confirmEntryPicker">
+              {{ $t('common.confirm') }}
+            </NButton>
+          </div>
+        </template>
+      </RoundCardModal>
+
       <div v-if="panelState.panelConfig.backgroundType !== 2" class="flex items-center mt-[5px]">
         <span class="mr-[10px]">
           {{ panelState.panelConfig.backgroundType === 1 ? $t('apps.baseSettings.customVideoAddress') : $t('apps.baseSettings.customImageAddress') }}
@@ -605,6 +751,18 @@ function resetPanelConfig() {
           <div class="flex items-center mt-[5px]">
             <span class="mr-[10px]">{{ $t('apps.baseSettings.netModeChangeButtonShow') }}</span>
             <NSwitch v-model:value="panelState.panelConfig.netModeChangeButtonShow" />
+          </div>
+        </NGridItem>
+
+        <!-- 摸鱼模式：和切换网络模式一样，在内容区域里开关。
+             打开后内容区整块隐藏，页面全部交给背景网页。 -->
+        <NGridItem v-if="panelState.panelConfig.backgroundType === 2" span="12 400:12">
+          <div class="flex items-center mt-[10px]">
+            <span class="mr-[10px]">{{ $t('apps.baseSettings.slackMode') }}</span>
+            <NSwitch v-model:value="panelState.panelConfig.slackMode" />
+          </div>
+          <div class="text-slate-400 text-xs mt-1">
+            {{ $t('apps.baseSettings.slackModeTip') }}
           </div>
         </NGridItem>
 
