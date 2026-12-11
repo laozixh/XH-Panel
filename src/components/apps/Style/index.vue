@@ -1179,7 +1179,7 @@ onBeforeUnmount(() => {
           type="text"
           show-count
           :maxlength="20"
-          placeholder="AnGe-Panel"
+          placeholder="XH-Panel"
         />
       </div>
 

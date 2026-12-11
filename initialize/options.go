@@ -136,7 +136,7 @@ func ApplyRuntimeOptions(opts RuntimeOptions) error {
 		if strings.TrimSpace(global.BUILDCOMMIT) != "" {
 			commitSuffix = ", commit " + strings.TrimSpace(global.BUILDCOMMIT)
 		}
-		fmt.Printf("AnGe-Panel v%s (%s/%s, %s%s)\n", strings.TrimSpace(v.Version), runtime.GOOS, runtime.GOARCH, runtime.Version(), commitSuffix)
+		fmt.Printf("XH-Panel v%s (%s/%s, %s%s)\n", strings.TrimSpace(v.Version), runtime.GOOS, runtime.GOARCH, runtime.Version(), commitSuffix)
 		os.Exit(0)
 	}
 

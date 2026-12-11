@@ -123,7 +123,7 @@ export async function exportBackupZip(appVersion?: string): Promise<{ blob: Blob
   }
   const disposition = String(res.headers['content-disposition'] || '')
   const match = /filename="?([^";]+)"?/i.exec(disposition)
-  const filename = match?.[1] || 'AnGePanel-Backup.zip'
+  const filename = match?.[1] || 'XHPanel-Backup.zip'
   return { blob, filename }
 }
 

@@ -111,6 +111,10 @@ func TestApplyRuntimeOptionsDataDirSwitch(t *testing.T) {
 	})
 
 	targetDataDir := filepath.Join(t.TempDir(), "custom-data")
+	// Windows cannot remove a directory that is still the process working
+	// directory, so the cwd restore above must run before t.TempDir() cleanup.
+	// Cleanups are LIFO, so registering it again here puts it last.
+	t.Cleanup(func() { _ = os.Chdir(origCwd) })
 	t.Setenv("ANGE_LOG_FILE", "false")
 
 	if err := ApplyRuntimeOptions(RuntimeOptions{

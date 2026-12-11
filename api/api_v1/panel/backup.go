@@ -1211,7 +1211,7 @@ func (a *ItemIcon) ExportBackupZip(c *gin.Context) {
 		return
 	}
 
-	downloadName := fmt.Sprintf("AnGePanel-Backup-%s.zip", now.Format("200601021504"))
+	downloadName := fmt.Sprintf("XHPanel-Backup-%s.zip", now.Format("200601021504"))
 	c.Header("Content-Type", "application/zip")
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, downloadName))
 	c.Header("Content-Length", fmt.Sprintf("%d", stat.Size()))

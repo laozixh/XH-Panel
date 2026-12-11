@@ -298,7 +298,7 @@ export function noticeCreate(info: Notice.NoticeInfo) {
   n = notification.create(option)
 }
 
-export const FIXED_APP_TITLE = 'AnGe-Panel'
+export const FIXED_APP_TITLE = 'XH-Panel'
 
 export function setTitle(_title?: string) {
   document.title = FIXED_APP_TITLE

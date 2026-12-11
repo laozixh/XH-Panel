@@ -3238,7 +3238,7 @@ function handleBrandTitleMouseDown(e: MouseEvent) {
 function startEditBrandTitle(e?: MouseEvent) {
   if (!isLoggedIn.value || isSavingBrandTitle.value || isEditingBrandTitle.value)
     return
-  const nextTitle = panelState.panelConfig.logoText || 'AnGe-Panel'
+  const nextTitle = panelState.panelConfig.logoText || 'XH-Panel'
   const caretOffset = e
     ? resolveCaretOffsetFromPoint(e.currentTarget as HTMLElement | null, e.clientX, e.clientY, nextTitle)
     : null
@@ -3274,7 +3274,7 @@ async function commitEditBrandTitle(fromBlur = false) {
   }
 
   const trimmed = editingBrandTitle.value.trim()
-  const originalTitle = (panelState.panelConfig.logoText || 'AnGe-Panel').trim()
+  const originalTitle = (panelState.panelConfig.logoText || 'XH-Panel').trim()
 
   if (!trimmed) {
     if (fromBlur) {
@@ -3893,11 +3893,11 @@ onUnmounted(() => {
                 @mousedown="handleBrandTitleMouseDown"
                 @dblclick.stop.prevent="(e) => startEditBrandTitle(e)"
               >
-                {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+                {{ panelState.panelConfig.logoText || 'XH-Panel' }}
               </h1>
             </template>
             <h1 v-else class="sr-only">
-              {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+              {{ panelState.panelConfig.logoText || 'XH-Panel' }}
             </h1>
             <span
               v-if="showTopTitle && showTopClock"
@@ -3916,7 +3916,7 @@ onUnmounted(() => {
           </div>
         </header>
         <h1 v-else class="sr-only">
-          {{ panelState.panelConfig.logoText || 'AnGe-Panel' }}
+          {{ panelState.panelConfig.logoText || 'XH-Panel' }}
         </h1>
 
         <!-- 内容区 -->
