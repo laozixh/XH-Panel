@@ -30,7 +30,9 @@ import (
 )
 
 const (
-	defaultUpdateRepo       = "liandu2024/AnGe-Panel"
+	// Point at this fork's own releases. Using the upstream repository here would
+	// offer AnGe-Panel builds as "updates" and replace this branch's binary.
+	defaultUpdateRepo       = "laozixh/XH-Panel"
 	defaultUpdateAPIURL     = "https://api.github.com/repos/" + defaultUpdateRepo + "/releases/latest"
 	defaultUpdateWebLatest  = "https://github.com/" + defaultUpdateRepo + "/releases/latest"
 	defaultUpdateRawBase    = "https://raw.githubusercontent.com/" + defaultUpdateRepo
@@ -727,7 +729,10 @@ func verifyExtractedBinary(ctx context.Context, binPath string) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("new binary self-check failed: %w (%s)", err, strings.TrimSpace(out.String()))
 	}
-	if !strings.Contains(out.String(), "AnGe-Panel") {
+	// This fork's builds print "XH-Panel"; upstream's print "AnGe-Panel".
+	// Either is accepted because ANGE_UPDATE_API_URL may legitimately point at a
+	// mirror; the repository this build updates from is fixed by defaultUpdateRepo.
+	if !strings.Contains(out.String(), "XH-Panel") && !strings.Contains(out.String(), "AnGe-Panel") {
 		return fmt.Errorf("unexpected -version output: %q", strings.TrimSpace(out.String()))
 	}
 	return nil
