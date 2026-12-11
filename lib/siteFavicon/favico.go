@@ -775,22 +775,3 @@ func GetRemoteFileSize(rawURL string) (int64, error) {
 	return resp.ContentLength, nil
 }
 
-// DownloadImage 下载图片到 savePath（保留旧接口，返回已落盘的文件句柄）
-func DownloadImage(rawURL, savePath string, maxSize int64) (*os.File, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
-	defer cancel()
-
-	data, ext, err := fetchImage(ctx, rawURL, maxSize)
-	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(savePath, os.ModePerm); err != nil {
-		return nil, err
-	}
-	fileName := cmn.Md5(fmt.Sprintf("%s%s%d", rawURL, time.Now().String(), len(data))) + ext
-	destination := path.Join(savePath, fileName)
-	if err := os.WriteFile(destination, data, 0o644); err != nil {
-		return nil, err
-	}
-	return os.Open(destination)
-}

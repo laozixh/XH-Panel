@@ -1,6 +1,35 @@
-import { post } from '@/utils/request'
+import { get, post } from '@/utils/request'
 
 // 登录相关
+
+export interface LoginAppearance {
+  cleanCanvasMode: boolean
+  backgroundImageSrc: string
+  backgroundBlur: number
+  backgroundMaskNumber: number
+  backgroundMaskLight: number
+  backgroundMaskDark: number
+  globalRadiusEnabled: boolean
+  globalRadiusPx: number
+  controlBgOpacity: number
+  controlBgHoverOpacity?: number
+}
+
+export interface LoginConfigResponse {
+  loginCaptcha?: boolean
+  register?: boolean
+  publicVisitEnabled?: boolean
+  multiAccountSwitch?: boolean
+  loginAppearance?: LoginAppearance
+  panelSlogan?: string
+  extensionSlogan?: string
+}
+
+export function getLoginConfig<T = LoginConfigResponse>() {
+  return get<T>({
+    url: '/openness/loginConfig',
+  })
+}
 
 export function login<T>(data: Login.LoginReqest) {
   return post<T>({
@@ -9,9 +38,10 @@ export function login<T>(data: Login.LoginReqest) {
   })
 }
 
-export function logout<T>() {
+export function logout<T>(tokenOverride?: string) {
   return post<T>({
     url: '/logout',
+    headers: tokenOverride ? { token: tokenOverride } : undefined,
   })
 }
 
