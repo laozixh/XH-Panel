@@ -118,8 +118,8 @@ function appendLeafGroupEntries(
 
 /**
  * 构建右键三级菜单结构：
- * - 已连接：添加到 AnGe-Panel -> 网站导航 / 网页收藏 -> 末级分组列表
- * - 未连接：添加到 AnGe-Panel -> 尚未连接面板，点击打开 AnGe-Panel
+ * - 已连接：添加到 XH-Panel -> 网站导航 / 网页收藏 -> 末级分组列表
+ * - 未连接：添加到 XH-Panel -> 尚未连接面板，点击打开 XH-Panel
  */
 export function buildContextMenuPlan(input: {
   connected: boolean

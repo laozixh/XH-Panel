@@ -458,17 +458,7 @@ onMounted(() => {
 
       <div class="sp-login-brand">
         <div class="sp-login-mark" aria-hidden="true">
-          <svg viewBox="0 0 512 512" width="46" height="46" fill="none" class="sp-login-logo-img">
-            <defs>
-              <linearGradient id="xpanel-login-teal" x1="60" y1="60" x2="452" y2="452" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" :stop-color="isDark ? '#2DD4BF' : '#14B8A6'" />
-                <stop offset="48%" stop-color="#0F766E" />
-                <stop offset="100%" stop-color="#115E59" />
-              </linearGradient>
-            </defs>
-            <path d="M120 60H200L392 452H312L120 60Z" :fill="isDark ? '#F1F5F9' : '#18181B'" />
-            <path d="M392 60H312L120 452H200L392 60Z" fill="url(#xpanel-login-teal)" />
-          </svg>
+          <img src="/logo-xh.png" width="46" height="46" alt="XH-Panel" class="sp-login-logo-img">
         </div>
         <h1 class="sp-login-title">
           {{ $t('common.appName') }}
@@ -876,6 +866,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   margin-bottom: 12px;
+}
+
+.dark .sp-login-logo-img {
+  filter: invert(1);
 }
 
 .sp-login-logo-img {

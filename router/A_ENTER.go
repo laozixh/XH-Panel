@@ -232,6 +232,7 @@ func BuildEngine() (*gin.Engine, webAssetSource) {
 			"favicon.svg",
 			"favicon-black.svg",
 			"logo.png",
+			"logo-xh.png",
 		} {
 			h := serveSingleWebFile(webSrc, singleFile)
 			router.GET("/"+singleFile, h)

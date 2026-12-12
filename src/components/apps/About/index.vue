@@ -22,7 +22,7 @@ const effectivePanelSlogan = computed(() =>
   sanitizeSloganText(appStore.panelSlogan, PANEL_SLOGAN_MAX_LENGTH) || t('apps.about.slogan'),
 )
 
-const versionName = ref('2.0.0.0')
+const versionName = ref('2.0.0.1')
 const runtimeEnv = ref('')
 const osRelease = ref('')
 const archLabel = ref('')
@@ -248,17 +248,7 @@ onUnmounted(() => {
   <div class="sp-about-wrap">
     <div class="sp-about-hero">
       <div class="sp-about-logo-frame">
-        <svg viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="XH-Panel" class="sp-about-logo-img">
-          <defs>
-            <linearGradient id="xpanel-about-teal" x1="60" y1="60" x2="452" y2="452" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#14B8A6" />
-              <stop offset="48%" stop-color="#0F766E" />
-              <stop offset="100%" stop-color="#115E59" />
-            </linearGradient>
-          </defs>
-          <path d="M120 60H200L392 452H312L120 60Z" fill="var(--sp-ink, #111827)" />
-          <path d="M392 60H312L120 452H200L392 60Z" fill="url(#xpanel-about-teal)" />
-        </svg>
+        <img src="/logo-xh.png" width="68" height="68" alt="XH-Panel" class="sp-about-logo-img">
       </div>
       <h2 class="sp-about-name">
         XH-Panel
@@ -407,6 +397,10 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.dark .sp-about-logo-img {
+  filter: invert(1);
 }
 
 .sp-about-logo-frame {

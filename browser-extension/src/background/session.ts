@@ -44,7 +44,7 @@ function normalizeLangFromPanel(raw?: string): LangSetting | undefined {
 }
 
 /**
- * 始终与当前连接的 AnGe-Panel 站点完全同步主题、语言、全局圆角与插件 Slogan 设定。
+ * 始终与当前连接的 XH-Panel 站点完全同步主题、语言、全局圆角与插件 Slogan 设定。
  */
 export async function syncPanelSettingsToPreferences(
   panelTheme?: string,
@@ -88,7 +88,7 @@ export async function syncPanelSettingsToPreferences(
 }
 
 /**
- * 主动探查当前浏览器中匹配已连接 origin 的 AnGe-Panel 标签页，拉取最新主题、语言、圆角与插件 Slogan 设定。
+ * 主动探查当前浏览器中匹配已连接 origin 的 XH-Panel 标签页，拉取最新主题、语言、圆角与插件 Slogan 设定。
  */
 export async function syncPanelSettingsFromOpenTab(origin: string, expectedToken?: string): Promise<void> {
   const normalized = (origin || '').trim().replace(/\/+$/, '')
@@ -462,7 +462,7 @@ export async function probeOpenTabsForPanel(): Promise<PanelSession | null> {
 }
 
 /**
- * 扫描当前浏览器所有已打开并登录的 AnGe-Panel 标签页，用于设置页一键切换或重新连接站点。
+ * 扫描当前浏览器所有已打开并登录的 XH-Panel 标签页，用于设置页一键切换或重新连接站点。
  */
 export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
   let tabs: chrome.tabs.Tab[] = []
@@ -523,7 +523,7 @@ export async function listOpenPanelTabs(): Promise<DetectedPanelTab[]> {
 }
 
 /**
- * 在设置页通过面板地址 + 账号密码手动重新配置并连接 AnGe-Panel 站点。
+ * 在设置页通过面板地址 + 账号密码手动重新配置并连接 XH-Panel 站点。
  */
 export async function connectManualPanel(params: {
   origin: string

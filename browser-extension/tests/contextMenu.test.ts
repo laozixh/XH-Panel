@@ -51,14 +51,14 @@ describe('context menu 3-level plan & helpers', () => {
     expect(plan.entries).toEqual([
       {
         id: CTX_ROOT_ID,
-        title: '添加到 AnGe-Panel',
+        title: '添加到 XH-Panel',
         enabled: true,
         contexts: ['page', 'link'],
       },
       {
         id: CTX_NOT_CONNECTED_ID,
         parentId: CTX_ROOT_ID,
-        title: '尚未连接面板，点击打开 AnGe-Panel',
+        title: '尚未连接面板，点击打开 XH-Panel',
         enabled: true,
         contexts: ['page', 'link'],
       },
@@ -79,7 +79,7 @@ describe('context menu 3-level plan & helpers', () => {
     })
 
     expect(plan.entries.map(e => [e.id, e.parentId, e.title, e.enabled])).toEqual([
-      [CTX_ROOT_ID, undefined, '添加到 AnGe-Panel', true],
+      [CTX_ROOT_ID, undefined, '添加到 XH-Panel', true],
       [CTX_WEBSITE_ID, CTX_ROOT_ID, '网站导航', true],
       ['ange-panel-ctx-group:website:10', CTX_WEBSITE_ID, '常用工具', true],
       ['ange-panel-ctx-group:website:22', CTX_WEBSITE_ID, 'R&&D 文档', true],
@@ -190,14 +190,14 @@ describe('context menu 3-level plan & helpers', () => {
     })
 
     const linkTarget = resolveContextSaveTarget('webpage', {
-      linkUrl: 'https://github.com/liandu2024/AnGe-Panel/releases',
+      linkUrl: 'https://github.com/liandu2024/XH-Panel/releases',
       pageUrl: 'https://news.ycombinator.com',
-      selectionText: 'AnGe-Panel Releases',
+      selectionText: 'XH-Panel Releases',
     })
     expect(linkTarget).toEqual({
-      rawUrl: 'https://github.com/liandu2024/AnGe-Panel/releases',
-      finalUrl: 'https://github.com/liandu2024/AnGe-Panel/releases',
-      title: 'AnGe-Panel Releases',
+      rawUrl: 'https://github.com/liandu2024/XH-Panel/releases',
+      finalUrl: 'https://github.com/liandu2024/XH-Panel/releases',
+      title: 'XH-Panel Releases',
       displayHost: 'github.com',
     })
 

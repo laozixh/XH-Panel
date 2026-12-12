@@ -1,7 +1,7 @@
 import type { ItemIconInfo } from './types'
 import { extractDomainParts, extractItemDomainKey } from './url'
 
-/** 符合 AnGe-Panel Swiss Editorial 克制审美的 8 色低饱和文字图标色板（禁用 AI 紫） */
+/** 符合 XH-Panel Swiss Editorial 克制审美的 8 色低饱和文字图标色板（禁用 AI 紫） */
 const TEXT_ICON_PALETTE = [
   '#0F766E', // Architectural Deep Teal
   '#1E3A5F', // Slate Navy

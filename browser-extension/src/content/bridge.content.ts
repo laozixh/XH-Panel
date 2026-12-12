@@ -482,7 +482,7 @@ function initBridge(): void {
   postToPage({ type: 'ANGE_EXT_READY', version: getExtensionVersion() })
   postToPage({ type: 'ANGE_EXT_PROBE' })
 
-  // 兼容尚未升级的老版 AnGe-Panel
+  // 兼容尚未升级的老版 XH-Panel
   const legacyAuth = readLegacyLocalAuth()
   if (legacyAuth && !document.querySelector('script[src*="extension-bridge.js"]')) {
     const appSetting = readLocalAppSetting()

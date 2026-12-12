@@ -246,8 +246,10 @@ const SLACK_MODE_STORAGE_KEY = 'sp-slack-mode'
 const slackModeEnabled = ref(false)
 const slackModeAvailable = computed(() => backgroundType.value === 2 && backgroundWebSrc.value !== '')
 const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnabled.value)
+// 当前是否真的渲染了动态网页背景
+const isWebBackgroundRendered = computed(() => backgroundType.value === 2 && backgroundWebSrc.value !== '')
 // 背景网页拿到交互权：摸鱼模式开启，或显式打开「允许与背景网页互动」
-const webPointerActive = computed(() => slackModeActive.value || backgroundWebInteract.value)
+const webPointerActive = computed(() => isWebBackgroundRendered.value && (slackModeActive.value || backgroundWebInteract.value))
 
 onMounted(() => {
   try {
@@ -3734,7 +3736,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="sp-home" :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive }]">
+  <div class="sp-home" :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive }]">
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}
     </a>
@@ -5234,13 +5236,20 @@ onUnmounted(() => {
   outline-offset: 2px;
 }
 /* 摸鱼模式：图标、页签、搜索、时钟、页脚全部让位给背景网页 */
+/* 摸鱼模式：整块内容容器让位给背景网页（只保留右下角开关） */
 .sp-home.is-slack-mode > .sp-skip-link,
-.sp-home.is-slack-mode .sp-hero,
-.sp-home.is-slack-mode .sp-content-wrap,
-.sp-home.is-slack-mode .sp-footer,
-.sp-home.is-slack-mode .sp-backtop-btn {
+.sp-home.is-slack-mode .sp-scroll-stage {
   visibility: hidden;
   pointer-events: none;
+}
+/* 互动模式 / 摸鱼模式：滚动容器不再吃事件，点击与滚轮直接落到下层 iframe 背景网页；
+   顶栏工具组单独放开，保证随时能进设置关掉开关，不会把用户困在互动态 */
+.sp-home.is-web-interactive .sp-scroll-stage {
+  pointer-events: none;
+}
+.sp-home.is-web-interactive .sp-top-tool-group,
+.sp-home.is-web-interactive .sp-top-tool-group * {
+  pointer-events: auto;
 }
 
 .sp-wallpaper-mask {

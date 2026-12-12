@@ -36,12 +36,13 @@ var (
 	safeClientInst *http.Client
 
 	extraBlockedCIDRs = mustParseCIDRs([]string{
-		"100.64.0.0/10",  // CGNAT & 阿里云 ECS 元数据 100.100.100.200
-		"192.0.0.0/24",   // IETF 协议保留段
-		"198.18.0.0/15",  // 基准测试保留段
-		"fc00::/7",       // IPv6 ULA 私有地址
-		"64:ff9b::/96",   // IPv4/IPv6 NAT64 转换段
-		"100::/64",       // IPv6 Discard-Only
+		"100.64.0.0/10", // CGNAT & 阿里云 ECS 元数据 100.100.100.200
+		"192.0.0.0/24",  // IETF 协议保留段
+		// 注意：不要在这里封 198.18.0.0/15。Clash / sing-box 的 fake-ip DNS 默认把
+		// 所有外网域名解析成 198.18.x.x，一旦封掉，旁路由环境下所有站点图标都会抓取失败。
+		"fc00::/7",     // IPv6 ULA 私有地址
+		"64:ff9b::/96", // IPv4/IPv6 NAT64 转换段
+		"100::/64",     // IPv6 Discard-Only
 	})
 )
 
