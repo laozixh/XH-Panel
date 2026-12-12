@@ -17,7 +17,8 @@
 *A modern, lightweight, self-hosted website navigation & webpage bookmarks panel for Docker, Linux & OpenWrt, with an official Chrome / Edge MV3 extension.*
 
 </div>
-![Uploading image.png…]()
+<img width="1320" height="690" alt="image" src="https://github.com/user-attachments/assets/1c777bd6-b734-4aa5-b8c4-7ada7966dc18" />
+
 
 ---
 
