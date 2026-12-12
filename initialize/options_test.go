@@ -111,6 +111,9 @@ func TestApplyRuntimeOptionsDataDirSwitch(t *testing.T) {
 	})
 
 	targetDataDir := filepath.Join(t.TempDir(), "custom-data")
+	// t.TempDir() 的清理在注册顺序之后按 LIFO 执行；先恢复工作目录，
+	// 否则 Windows 下会因当前目录仍位于 TempDir 内而清理失败。
+	t.Cleanup(func() { _ = os.Chdir(origCwd) })
 	t.Setenv("ANGE_LOG_FILE", "false")
 
 	if err := ApplyRuntimeOptions(RuntimeOptions{
