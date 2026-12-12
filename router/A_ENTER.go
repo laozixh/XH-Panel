@@ -294,7 +294,7 @@ func InitRouters(addr string) error {
 		webMode = "disk:" + webSrc.diskDir
 	}
 	if global.Logger != nil {
-		global.Logger.Infof("X-Panel is started. Listening on %s (dataDir=%s, web=%s)", addr, global.DataDir, webMode)
+		global.Logger.Infof("XH-Panel is started. Listening on %s (dataDir=%s, web=%s)", addr, global.DataDir, webMode)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

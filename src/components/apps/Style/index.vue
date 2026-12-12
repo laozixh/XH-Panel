@@ -4,6 +4,8 @@ import type { UploadFileInfo } from 'naive-ui'
 import { NButton, NColorPicker, NGrid, NGridItem, NInput, NInputGroup, NPopconfirm, NSelect, NSpin, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui'
 import SliderStepperRow from './SliderStepperRow.vue'
 import { getList } from '@/api/system/file'
+import { installFromUrl, list as listWebBackgrounds, remove as removeWebBackground, setEntry, uploadAction } from '@/api/panel/webBackground'
+import type { WebBackgroundListResult, WebBackgroundMeta } from '@/api/panel/webBackground'
 import { RoundCardModal, SvgIcon } from '@/components/common'
 import { useAuthStore, usePanelState } from '@/store'
 import {
@@ -37,6 +39,150 @@ import { t } from '@/locales'
 const authStore = useAuthStore()
 const panelState = usePanelState()
 const ms = useMessage()
+
+// ---------------- 背景类型：静态图片 / 动态视频 / 动态网页 ----------------
+const activeBackgroundType = computed({
+  get: () => {
+    const raw = Number(panelState.panelConfig.backgroundType ?? 0)
+    return raw === 1 || raw === 2 ? raw : 0
+  },
+  set: (value: number) => {
+    panelState.panelConfig.backgroundType = value
+  },
+})
+
+const backgroundTypeOptions = computed(() => [
+  { label: t('apps.baseSettings.backgroundTypeImage'), value: 0 },
+  { label: t('apps.baseSettings.backgroundTypeVideo'), value: 1 },
+  { label: t('apps.baseSettings.backgroundTypeWeb'), value: 2 },
+])
+
+const webBgList = ref<WebBackgroundMeta[]>([])
+const webBgLoading = ref(false)
+const webBgInstalling = ref(false)
+const webBgUrl = ref('')
+const webBackgroundUploadAction = uploadAction
+
+function webBackgroundErrorMessage(error: unknown) {
+  return error instanceof Error && error.message ? error.message : t('common.failed')
+}
+
+async function loadWebBackgrounds() {
+  if (webBgLoading.value)
+    return
+  webBgLoading.value = true
+  try {
+    const res = await listWebBackgrounds<WebBackgroundListResult>()
+    if (res.code === 0)
+      webBgList.value = Array.isArray(res.data?.list) ? res.data.list : []
+    else
+      ms.error(res.msg || t('common.failed'))
+  }
+  catch (error) {
+    ms.error(webBackgroundErrorMessage(error))
+  }
+  finally {
+    webBgLoading.value = false
+  }
+}
+
+function isWebBackgroundActive(bg: WebBackgroundMeta) {
+  const current = String(panelState.panelConfig.backgroundWebSrc || '').trim()
+  return current !== '' && current === bg.url
+}
+
+function useWebBackground(bg: WebBackgroundMeta) {
+  panelState.panelConfig.backgroundWebSrc = bg.url
+  panelState.panelConfig.backgroundType = 2
+  panelState.panelConfig.cleanCanvasMode = false
+  ms.success(t('common.success'))
+}
+
+async function applyInstalledBackground(meta: WebBackgroundMeta) {
+  // 包里没有 index.html 时后端会返回候选入口，先自动选第一个，用户可在包里换
+  if (meta.needEntry && Array.isArray(meta.candidates) && meta.candidates.length > 0) {
+    const candidate = meta.candidates[0]
+    try {
+      const res = await setEntry<WebBackgroundMeta>(meta.id, candidate)
+      if (res.code === 0 && res.data)
+        meta = res.data
+      else
+        ms.warning(res.msg || t('common.failed'))
+    }
+    catch (error) {
+      ms.warning(webBackgroundErrorMessage(error))
+    }
+  }
+  webBgList.value = [meta, ...webBgList.value.filter(item => item.id !== meta.id)]
+  useWebBackground(meta)
+}
+
+async function installWebBackgroundFromUrl() {
+  const url = webBgUrl.value.trim()
+  if (url === '') {
+    ms.warning(t('apps.baseSettings.webBackgroundUrlRequired'))
+    return
+  }
+  if (webBgInstalling.value)
+    return
+  webBgInstalling.value = true
+  try {
+    const res = await installFromUrl<WebBackgroundMeta>(url)
+    if (res.code === 0 && res.data) {
+      webBgUrl.value = ''
+      await applyInstalledBackground(res.data)
+    }
+    else {
+      ms.error(res.msg || t('common.failed'))
+    }
+  }
+  catch (error) {
+    ms.error(webBackgroundErrorMessage(error))
+  }
+  finally {
+    webBgInstalling.value = false
+  }
+}
+
+function handleWebBackgroundUploadFinish({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
+  try {
+    const raw = (event?.target as XMLHttpRequest | null)?.response
+    const res = raw ? JSON.parse(raw) : null
+    if (res?.code === 0 && res.data) {
+      void applyInstalledBackground(res.data as WebBackgroundMeta)
+    }
+    else {
+      ms.error(res?.msg || t('common.uploadFail'))
+    }
+  }
+  catch {
+    ms.error(t('common.uploadFail'))
+  }
+  return file
+}
+
+async function deleteWebBackground(bg: WebBackgroundMeta) {
+  try {
+    const res = await removeWebBackground<null>(bg.id)
+    if (res.code !== 0) {
+      ms.error(res.msg || t('common.failed'))
+      return
+    }
+    webBgList.value = webBgList.value.filter(item => item.id !== bg.id)
+    if (isWebBackgroundActive(bg)) {
+      panelState.panelConfig.backgroundWebSrc = ''
+    }
+    ms.success(t('common.success'))
+  }
+  catch (error) {
+    ms.error(webBackgroundErrorMessage(error))
+  }
+}
+
+watch(activeBackgroundType, (value) => {
+  if (value === 2 && webBgList.value.length === 0)
+    void loadWebBackgrounds()
+}, { immediate: true })
 
 const showWallpaperInput = ref(false)
 const wallpaperPickerShow = ref(false)
@@ -651,6 +797,25 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="wallpaperEnabled" class="sp-wallpaper-block">
+        <!-- 背景类型：静态图片 / 动态视频 / 动态网页 -->
+        <div class="sp-setting-row">
+          <div class="sp-row-meta">
+            <div class="sp-row-label">
+              {{ $t('apps.baseSettings.backgroundType') }}
+            </div>
+            <div class="sp-row-hint">
+              {{ $t('apps.baseSettings.backgroundTypeHint') }}
+            </div>
+          </div>
+          <NSelect
+            v-model:value="activeBackgroundType"
+            size="small"
+            style="width: 132px;"
+            :options="backgroundTypeOptions"
+          />
+        </div>
+
+        <template v-if="activeBackgroundType === 0">
         <NUpload
           action="/api/file/uploadImg?fileType=wallpaper"
           :show-file-list="false"
@@ -690,6 +855,127 @@ onBeforeUnmount(() => {
             @blur="() => { if (wallpaperUrlError) ms.warning(wallpaperUrlError) }"
           />
         </div>
+        </template>
+
+        <!-- 动态视频背景：只接地址，不占存储 -->
+        <template v-else-if="activeBackgroundType === 1">
+          <div class="sp-setting-row mt-2">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.videoBackgroundAddress') }}
+              </div>
+              <div class="sp-row-hint">
+                {{ $t('apps.baseSettings.videoBackgroundHint') }}
+              </div>
+            </div>
+          </div>
+          <NInput
+            v-model:value="panelState.panelConfig.backgroundVideoSrc"
+            type="text"
+            size="small"
+            clearable
+            :placeholder="$t('apps.baseSettings.videoBackgroundPlaceholder')"
+          />
+        </template>
+
+        <!-- 动态网页背景：安装、切换、开关 -->
+        <template v-else>
+          <div class="sp-setting-row mt-2">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.webBackgroundTitle') }}
+              </div>
+              <div class="sp-row-hint">
+                {{ $t('apps.baseSettings.webBackgroundHint') }}
+              </div>
+            </div>
+            <NButton size="small" secondary :loading="webBgLoading" @click="loadWebBackgrounds">
+              {{ $t('apps.baseSettings.webBackgroundRefresh') }}
+            </NButton>
+          </div>
+
+          <div v-if="webBgList.length === 0" class="mt-2 text-xs" style="color: var(--sp-ink-secondary);">
+            {{ $t('apps.baseSettings.webBackgroundEmpty') }}
+          </div>
+          <div v-else class="sp-webbg-list mt-2">
+            <div v-for="bg in webBgList" :key="bg.id" class="sp-webbg-row">
+              <div class="sp-webbg-meta">
+                <span class="sp-webbg-name">{{ bg.name }}</span>
+                <span class="sp-webbg-date">{{ bg.installedAt }}</span>
+              </div>
+              <div class="sp-webbg-actions">
+                <NButton
+                  size="tiny"
+                  secondary
+                  :type="isWebBackgroundActive(bg) ? 'primary' : 'default'"
+                  @click="useWebBackground(bg)"
+                >
+                  {{ isWebBackgroundActive(bg) ? $t('apps.baseSettings.webBackgroundInUse') : $t('apps.baseSettings.webBackgroundUse') }}
+                </NButton>
+                <NButton size="tiny" quaternary type="error" @click="deleteWebBackground(bg)">
+                  {{ $t('apps.baseSettings.webBackgroundDelete') }}
+                </NButton>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <NInputGroup>
+              <NInput
+                v-model:value="webBgUrl"
+                size="small"
+                clearable
+                :placeholder="$t('apps.baseSettings.webBackgroundInstallPlaceholder')"
+              />
+              <NButton size="small" :loading="webBgInstalling" @click="installWebBackgroundFromUrl">
+                {{ $t('apps.baseSettings.webBackgroundInstallUrl') }}
+              </NButton>
+            </NInputGroup>
+          </div>
+
+          <div class="mt-2">
+            <NUpload
+              :action="webBackgroundUploadAction"
+              :show-file-list="false"
+              name="file"
+              accept=".zip,.html,.htm"
+              :headers="{ token: authStore.token as string }"
+              @finish="handleWebBackgroundUploadFinish"
+            >
+              <NButton size="small" secondary>
+                {{ $t('apps.baseSettings.webBackgroundUpload') }}
+              </NButton>
+            </NUpload>
+          </div>
+
+          <div class="sp-setting-row mt-3">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.webBackgroundIgnoreBlur') }}
+              </div>
+            </div>
+            <NSwitch v-model:value="panelState.panelConfig.backgroundWebIgnoreBlur" />
+          </div>
+          <div class="sp-setting-row">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.webBackgroundIgnoreMask') }}
+              </div>
+            </div>
+            <NSwitch v-model:value="panelState.panelConfig.backgroundWebIgnoreMask" />
+          </div>
+          <div class="sp-setting-row">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.webBackgroundInteract') }}
+              </div>
+              <div class="sp-row-hint">
+                {{ $t('apps.baseSettings.webBackgroundInteractHint') }}
+              </div>
+            </div>
+            <NSwitch v-model:value="panelState.panelConfig.backgroundWebInteract" />
+          </div>
+        </template>
 
         <SliderStepperRow
           class="mt-3"
@@ -781,7 +1067,7 @@ onBeforeUnmount(() => {
           type="text"
           show-count
           :maxlength="20"
-          placeholder="X-Panel"
+          placeholder="XH-Panel"
         />
       </div>
 
@@ -1666,6 +1952,50 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 动态网页背景列表 */
+.sp-webbg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-webbg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--sp-border, rgba(148, 163, 184, 0.28));
+  border-radius: var(--sp-ui-radius, 10px);
+  background-color: var(--sp-surface, rgba(148, 163, 184, 0.08));
+}
+
+.sp-webbg-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sp-webbg-name {
+  font-size: 13px;
+  color: var(--sp-ink, inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-webbg-date {
+  font-size: 11px;
+  color: var(--sp-ink-secondary);
+}
+
+.sp-webbg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 820px) {

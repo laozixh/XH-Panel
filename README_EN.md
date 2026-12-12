@@ -1,14 +1,14 @@
-[[ 简体中文 ]](https://github.com/kermit6060-png/xqu-panel/blob/main/README.md) |
-[[ English ]](https://github.com/kermit6060-png/xqu-panel/blob/main/README_EN.md)
+[[ 简体中文 ]](https://github.com/laozixh/XH-Panel/blob/main/README.md) |
+[[ English ]](https://github.com/laozixh/XH-Panel/blob/main/README_EN.md)
 
 <div align="center">
 
 
-# X-Panel
+# XH-Panel
 
-[![GitHub Release](https://img.shields.io/github/v/release/kermit6060-png/xqu-panel?color=0F766E&label=Release)](https://github.com/kermit6060-png/xqu-panel/releases)
-[![GitHub](https://img.shields.io/badge/GitHub-X--Panel-242424?logo=github)](https://github.com/kermit6060-png/xqu-panel)
-[![Docker](https://img.shields.io/badge/GHCR-Docker-1c7aed?logo=docker&logoColor=fff)](https://github.com/kermit6060-png/xqu-panel/pkgs/container/xqu-panel)
+[![GitHub Release](https://img.shields.io/github/v/release/laozixh/XH-Panel?color=0F766E&label=Release)](https://github.com/laozixh/XH-Panel/releases)
+[![GitHub](https://img.shields.io/badge/GitHub-X--Panel-242424?logo=github)](https://github.com/laozixh/XH-Panel)
+[![Docker](https://img.shields.io/badge/GHCR-Docker-1c7aed?logo=docker&logoColor=fff)](https://github.com/laozixh/XH-Panel/pkgs/container/xh-panel)
 
 **A modern, lightweight, self-hosted website navigation & webpage bookmarks panel.**
 
@@ -219,10 +219,10 @@ AnGe-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWr
 ### 🐳 1. Docker Deployment (Recommended)
 
 ```bash
-docker run -d --name xqu-panel --restart=unless-stopped \
+docker run -d --name xh-panel --restart=unless-stopped \
   -p 3006:3006 \
   -v /root/xqu-data:/data \
-  ghcr.io/kermit6060-png/xqu-panel:latest
+  ghcr.io/laozixh/XH-Panel:latest
 ```
 
 > Note: `/root/xqu-data` persists `conf`, `database`, `uploads`, and `runtime`. Keep this volume for lossless upgrades. You can also deploy via [docker-compose.yml](./docker-compose.yml).
@@ -230,12 +230,12 @@ docker run -d --name xqu-panel --restart=unless-stopped \
 #### Upgrade
 
 ```bash
-docker pull ghcr.io/kermit6060-png/xqu-panel:latest
-docker stop xqu-panel && docker rm xqu-panel
-docker run -d --name xqu-panel --restart=unless-stopped \
+docker pull ghcr.io/laozixh/XH-Panel:latest
+docker stop xh-panel && docker rm xh-panel
+docker run -d --name xh-panel --restart=unless-stopped \
   -p 3006:3006 \
   -v /root/xqu-data:/data \
-  ghcr.io/kermit6060-png/xqu-panel:latest
+  ghcr.io/laozixh/XH-Panel:latest
 ```
 
 > Tip: Customize the port via `-p 8080:3006` in bridge mode, or pass `-e ANGE_PORT=8080` when using `--network host`.
@@ -247,16 +247,16 @@ docker run -d --name xqu-panel --restart=unless-stopped \
 Zero-dependency pure-Go static single binary (frontend assets embedded) for **Ubuntu / Debian / CentOS / Rocky / Fedora / Arch / Alpine / Armbian / PVE** across `amd64`, `arm64`, `armv7`, `386`, and `riscv64`. Supports one-click in-place hot upgrades directly from **Settings → About**.
 
 ```bash
-# Interactive install (prompts for custom port & data directory; defaults to 3005 & /opt/xqu-panel)
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh
+# Interactive install (prompts for custom port & data directory; defaults to 3005 & /opt/xh-panel)
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh
 
 # Non-interactive install with custom port & data directory
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/xqu-panel
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/xh-panel
 
 # Change port anytime / Lossless upgrade / Uninstall (keeps data by default)
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
 ```
 
 ---
@@ -265,19 +265,19 @@ curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scrip
 
 Optimized for OpenWrt 21.02–25.x / Snapshot (`opkg` & `apk`), ImmortalWrt, and iStoreOS:
 - Pure-Go `CGO_ENABLED=0` static binary compatible with OpenWrt musl libc;
-- Flash-friendly: logs go to RAM ring buffer (`logread -e xqu-panel`) by default with zero local log file writes;
+- Flash-friendly: logs go to RAM ring buffer (`logread -e xh-panel`) by default with zero local log file writes;
 - In-app one-click hot upgrade (**Settings → About**) & graceful `SIGTERM` shutdown with SQLite `WAL checkpoint(TRUNCATE)`.
 
 ```sh
 # One-line install (recommended for OpenWrt 25.x apk and 21.02–24.10 opkg)
-wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-openwrt.sh
-sh /tmp/install-openwrt.sh --port 8080 --data-dir /etc/xqu-panel
+wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-openwrt.sh
+sh /tmp/install-openwrt.sh --port 8080 --data-dir /etc/xh-panel
 
 # Or install .ipk packages from GitHub Releases (OpenWrt 21.02–24.10 opkg)
-opkg install xqu-panel_*_*.ipk luci-app-xqu-panel_*_all.ipk
+opkg install xh-panel_*_*.ipk luci-app-xh-panel_*_all.ipk
 
-# Change custom port via UCI (or in LuCI under Services -> X-Panel)
-uci set xqu-panel.main.port='8080' && uci commit xqu-panel && /etc/init.d/xqu-panel restart
+# Change custom port via UCI (or in LuCI under Services -> XH-Panel)
+uci set xh-panel.main.port='8080' && uci commit xh-panel && /etc/init.d/xh-panel restart
 ```
 
 ---
@@ -330,4 +330,4 @@ Open `http://[YOUR_SERVER_IP]:3005` in your browser:
 
 ---
 
-[![Star History Chart](https://api.star-history.com/svg?repos=kermit6060-png/xqu-panel&type=Date)](https://star-history.com/#kermit6060-png/xqu-panel&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=laozixh/XH-Panel&type=Date)](https://star-history.com/#laozixh/XH-Panel&Date)

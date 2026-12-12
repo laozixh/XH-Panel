@@ -18,8 +18,8 @@ type DetectState =
 
 const BRIDGE_CHANNEL = 'x-panel-extension-bridge'
 const BRIDGE_VERSION = 1
-const GITHUB_RELEASES_URL = 'https://github.com/kermit6060-png/X-Panel/releases'
-const GITHUB_EXTENSION_DOWNLOAD_URL = 'https://github.com/kermit6060-png/X-Panel/releases/latest/download/ange-panel-extension.zip'
+const GITHUB_RELEASES_URL = 'https://github.com/laozixh/XH-Panel/releases'
+const GITHUB_EXTENSION_DOWNLOAD_URL = 'https://github.com/laozixh/XH-Panel/releases/latest/download/ange-panel-extension.zip'
 
 const ms = useMessage()
 const authStore = useAuthStore()

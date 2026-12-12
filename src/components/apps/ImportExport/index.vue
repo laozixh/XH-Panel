@@ -215,7 +215,7 @@ function handleFileChange(options: { file: UploadFileInfo; fileList: Array<Uploa
           }
         }
         catch {
-          // 非 Chromium 书签 JSON，继续交由标准 Sun-Panel / X-Panel JSON 校验
+          // 非 Chromium 书签 JSON，继续交由标准 Sun-Panel / XH-Panel JSON 校验
         }
 
         if (!handledChromiumJson) {

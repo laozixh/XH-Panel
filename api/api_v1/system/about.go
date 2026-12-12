@@ -188,7 +188,7 @@ func (a *About) Get(c *gin.Context) {
 	env := detectRuntimeEnv()
 	slogans := systemSetting.GetSloganConfig(global.SystemSetting)
 	apiReturn.SuccessData(c, gin.H{
-		"appName":         "X-Panel",
+		"appName":         "XH-Panel",
 		"versionName":     strings.TrimSpace(version.Version),
 		"versionCode":     version.Version_code,
 		"runtimeEnv":      env,

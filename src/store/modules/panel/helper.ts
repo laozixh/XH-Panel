@@ -10,7 +10,7 @@ import {
 } from '@/utils/surfaceAppearance'
 
 const LOCAL_NAME = 'panelStorage'
-export const DEFAULT_LOGO_TEXT = 'X-Panel'
+export const DEFAULT_LOGO_TEXT = 'XH-Panel'
 export const DEFAULT_BG_MASK_LIGHT = 0.1
 export const DEFAULT_BG_MASK_DARK = 0.6
 export const DEFAULT_HERO_TITLE_SIZE_PX = 28
@@ -136,6 +136,14 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     rightScrollBarShow: true,
     itemHoverDescriptionShow: false,
     itemRightMenuDescriptionShow: true,
+
+    // 背景类型与动态背景
+    backgroundType: 0,
+    backgroundVideoSrc: '',
+    backgroundWebSrc: '',
+    backgroundWebIgnoreBlur: false,
+    backgroundWebIgnoreMask: false,
+    backgroundWebInteract: false,
 
     // Spacing (px)
     searchToBelowGapPx: 35,

@@ -1,11 +1,11 @@
 {
-  "name": "xqu-panel",
-  "version": "2.5.2",
+  "name": "xh-panel",
+  "version": "2.0.0.0",
   "private": false,
-  "description": "X-Panel Web",
-  "author": "kermit6060-png",
+  "description": "XH-Panel Web",
+  "author": "laozixh",
   "keywords": [
-    "X-Panel",
+    "XH-Panel",
     "vue"
   ],
   "scripts": {

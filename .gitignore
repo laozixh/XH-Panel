@@ -59,3 +59,6 @@ uploads/*
 ange-panel
 dist/*.zip
 public/*.zip
+
+# local build output
+.build/

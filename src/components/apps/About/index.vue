@@ -22,7 +22,7 @@ const effectivePanelSlogan = computed(() =>
   sanitizeSloganText(appStore.panelSlogan, PANEL_SLOGAN_MAX_LENGTH) || t('apps.about.slogan'),
 )
 
-const versionName = ref('2.52')
+const versionName = ref('2.0.0.0')
 const runtimeEnv = ref('')
 const osRelease = ref('')
 const archLabel = ref('')
@@ -211,7 +211,7 @@ function handleCancelUpdate() {
 }
 
 function handleOpenReleasePage() {
-  const url = updateInfo.value?.releaseUrl || 'https://github.com/kermit6060-png/xqu-panel/releases'
+  const url = updateInfo.value?.releaseUrl || 'https://github.com/laozixh/XH-Panel/releases'
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
@@ -248,7 +248,7 @@ onUnmounted(() => {
   <div class="sp-about-wrap">
     <div class="sp-about-hero">
       <div class="sp-about-logo-frame">
-        <svg viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="X-Panel" class="sp-about-logo-img">
+        <svg viewBox="0 0 512 512" width="68" height="68" fill="none" role="img" aria-label="XH-Panel" class="sp-about-logo-img">
           <defs>
             <linearGradient id="xpanel-about-teal" x1="60" y1="60" x2="452" y2="452" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#14B8A6" />
@@ -261,14 +261,14 @@ onUnmounted(() => {
         </svg>
       </div>
       <h2 class="sp-about-name">
-        X-Panel
+        XH-Panel
       </h2>
       <p class="sp-about-slogan">
         {{ effectivePanelSlogan }}
       </p>
       <div class="flex items-center gap-2 mt-1.5">
         <a
-          href="https://github.com/kermit6060-png/xqu-panel/releases"
+          href="https://github.com/laozixh/XH-Panel/releases"
           target="_blank"
           rel="noopener noreferrer"
           class="sp-version-pill font-mono-tabular"
@@ -290,7 +290,7 @@ onUnmounted(() => {
     <div class="sp-about-divider" />
 
     <div class="sp-about-links">
-      <a href="https://github.com/kermit6060-png/xqu-panel" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
+      <a href="https://github.com/laozixh/XH-Panel" target="_blank" rel="noopener noreferrer" class="sp-community-chip">
         <img class="w-4 h-4 object-contain" :src="srcGithub" alt="GitHub">
         <span>GitHub</span>
       </a>

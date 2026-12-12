@@ -218,6 +218,53 @@ const showTopClock = computed(() => panelState.panelConfig.topClockShow !== fals
 const showHeroHeader = computed(() => showTopTitle.value || showTopClock.value)
 const effectiveBackgroundSrc = computed(() => resolveBackgroundImageSrc(panelState.panelConfig.backgroundImageSrc))
 const effectiveBackgroundCss = computed(() => toSafeCssUrl(effectiveBackgroundSrc.value))
+
+// 背景类型：0 静态图片 | 1 动态视频 | 2 动态网页
+const backgroundType = computed(() => {
+  const raw = Number(panelState.panelConfig.backgroundType ?? 0)
+  return raw === 1 || raw === 2 ? raw : 0
+})
+const backgroundBlurPx = computed(() => Number(panelState.panelConfig.backgroundBlur ?? 20) || 0)
+const backgroundVideoSrc = computed(() => String(panelState.panelConfig.backgroundVideoSrc || '').trim())
+const backgroundWebSrc = computed(() => String(panelState.panelConfig.backgroundWebSrc || '').trim())
+const backgroundWebIgnoreBlur = computed(() => panelState.panelConfig.backgroundWebIgnoreBlur === true)
+const backgroundWebIgnoreMask = computed(() => panelState.panelConfig.backgroundWebIgnoreMask === true)
+const backgroundWebInteract = computed(() => panelState.panelConfig.backgroundWebInteract === true)
+// 静态图片层用模糊；视频层同模糊；网页层可单独关掉模糊
+const staticLayerFilter = computed(() => `blur(${backgroundBlurPx.value}px)`)
+const webLayerFilter = computed(() => (backgroundWebIgnoreBlur.value ? 'none' : `blur(${backgroundBlurPx.value}px)`))
+// 选中的动态背景还没配置地址时回退到静态图片，避免整块空白
+const showImageLayer = computed(() => (
+  backgroundType.value === 0
+  || (backgroundType.value === 1 && backgroundVideoSrc.value === '')
+  || (backgroundType.value === 2 && backgroundWebSrc.value === '')
+))
+const showWebMask = computed(() => !(backgroundType.value === 2 && backgroundWebSrc.value !== '' && backgroundWebIgnoreMask.value))
+
+// 摸鱼模式：只有动态网页背景可用；状态存本地，刷新/重启后保持
+const SLACK_MODE_STORAGE_KEY = 'sp-slack-mode'
+const slackModeEnabled = ref(false)
+const slackModeAvailable = computed(() => backgroundType.value === 2 && backgroundWebSrc.value !== '')
+const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnabled.value)
+// 背景网页拿到交互权：摸鱼模式开启，或显式打开「允许与背景网页互动」
+const webPointerActive = computed(() => slackModeActive.value || backgroundWebInteract.value)
+
+onMounted(() => {
+  try {
+    slackModeEnabled.value = window.localStorage.getItem(SLACK_MODE_STORAGE_KEY) === '1'
+  } catch {
+    slackModeEnabled.value = false
+  }
+})
+
+function toggleSlackMode() {
+  slackModeEnabled.value = !slackModeEnabled.value
+  try {
+    window.localStorage.setItem(SLACK_MODE_STORAGE_KEY, slackModeEnabled.value ? '1' : '0')
+  } catch {
+    // 本地存储不可用时只保留内存态
+  }
+}
 const isSearching = computed(() => currentSearchKeyword.value.trim() !== '' && Boolean(panelState.panelConfig.searchBoxSearchIcon))
 const isFilteringByLinkSlot = computed(() => Boolean(panelState.panelConfig.linkSlotFilterOnly) && activeLinkSlot.value > 0)
 const isFilteredView = computed(() => isSearching.value || isFilteringByLinkSlot.value)
@@ -3147,7 +3194,7 @@ function handleBrandTitleMouseDown(e: MouseEvent) {
 function startEditBrandTitle(e?: MouseEvent) {
   if (!isLoggedIn.value || isSavingBrandTitle.value || isEditingBrandTitle.value)
     return
-  const nextTitle = panelState.panelConfig.logoText || 'X-Panel'
+  const nextTitle = panelState.panelConfig.logoText || 'XH-Panel'
   const caretOffset = e
     ? resolveCaretOffsetFromPoint(e.currentTarget as HTMLElement | null, e.clientX, e.clientY, nextTitle)
     : null
@@ -3183,7 +3230,7 @@ async function commitEditBrandTitle(fromBlur = false) {
   }
 
   const trimmed = editingBrandTitle.value.trim()
-  const originalTitle = (panelState.panelConfig.logoText || 'X-Panel').trim()
+  const originalTitle = (panelState.panelConfig.logoText || 'XH-Panel').trim()
 
   if (!trimmed) {
     if (fromBlur) {
@@ -3213,7 +3260,7 @@ async function commitEditBrandTitle(fromBlur = false) {
     if (!ok) {
       panelState.panelConfig.logoText = prevTitle
       panelState.recordState()
-      setTitle(prevTitle || 'X-Panel')
+      setTitle(prevTitle || 'XH-Panel')
       brandTitleError.value = msg || t('common.saveFail')
       ms.error(brandTitleError.value)
       suppressBrandBlurCommit = false
@@ -3228,7 +3275,7 @@ async function commitEditBrandTitle(fromBlur = false) {
   catch {
     panelState.panelConfig.logoText = prevTitle
     panelState.recordState()
-    setTitle(prevTitle || 'X-Panel')
+    setTitle(prevTitle || 'XH-Panel')
     ms.error(t('common.networkError'))
     suppressBrandBlurCommit = false
     nextTick(() => brandTitleInputRef.value?.focus())
@@ -3687,22 +3734,62 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="sp-home" :class="isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas'">
+  <div class="sp-home" :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive }]">
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}
     </a>
 
-    <!-- 壁纸背景层（仅非纯净画布模式启用） -->
+    <!-- 背景层：静态图片 / 动态视频 / 动态网页（仅非纯净画布模式启用） -->
     <template v-if="!isCleanMode">
       <div
+        v-if="showImageLayer"
+        key="sp-bg-image"
         class="sp-wallpaper-layer"
         :style="{
-          filter: `blur(${panelState.panelConfig.backgroundBlur ?? 20}px)`,
+          filter: staticLayerFilter,
           backgroundImage: effectiveBackgroundCss,
         }"
       />
-      <div class="sp-wallpaper-mask" />
+      <video
+        v-else-if="backgroundType === 1 && backgroundVideoSrc !== ''"
+        key="sp-bg-video"
+        class="sp-wallpaper-video"
+        :style="{ filter: staticLayerFilter }"
+        :src="backgroundVideoSrc"
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="auto"
+        aria-hidden="true"
+      />
+      <iframe
+        v-else-if="backgroundType === 2 && backgroundWebSrc !== ''"
+        key="sp-bg-web"
+        class="sp-wallpaper-web"
+        :class="{ 'is-interactive': webPointerActive }"
+        :style="{ filter: webLayerFilter }"
+        :src="backgroundWebSrc"
+        title=""
+        aria-hidden="true"
+        tabindex="-1"
+        referrerpolicy="no-referrer"
+      />
+      <div v-if="showWebMask" class="sp-wallpaper-mask" />
     </template>
+
+    <!-- 摸鱼模式开关（仅动态网页背景可用） -->
+    <button
+      v-if="slackModeAvailable"
+      type="button"
+      class="sp-slack-toggle"
+      :aria-pressed="slackModeActive"
+      :aria-label="slackModeActive ? $t('panelHome.slackModeExit') : $t('panelHome.slackModeEnter')"
+      :title="slackModeActive ? $t('panelHome.slackModeExit') : $t('panelHome.slackModeEnter')"
+      @click.stop.prevent="toggleSlackMode"
+    >
+      <SvgIcon :icon="slackModeActive ? 'lucide:eye-off' : 'lucide:eye'" style="font-size: 18px;" />
+    </button>
 
     <!-- 主滚动容器 -->
     <div
@@ -3756,11 +3843,11 @@ onUnmounted(() => {
                 @mousedown="handleBrandTitleMouseDown"
                 @dblclick.stop.prevent="(e) => startEditBrandTitle(e)"
               >
-                {{ panelState.panelConfig.logoText || 'X-Panel' }}
+                {{ panelState.panelConfig.logoText || 'XH-Panel' }}
               </h1>
             </template>
             <h1 v-else class="sr-only">
-              {{ panelState.panelConfig.logoText || 'X-Panel' }}
+              {{ panelState.panelConfig.logoText || 'XH-Panel' }}
             </h1>
             <span
               v-if="showTopTitle && showTopClock"
@@ -3779,7 +3866,7 @@ onUnmounted(() => {
           </div>
         </header>
         <h1 v-else class="sr-only">
-          {{ panelState.panelConfig.logoText || 'X-Panel' }}
+          {{ panelState.panelConfig.logoText || 'XH-Panel' }}
         </h1>
 
         <!-- 内容区 -->
@@ -5092,6 +5179,67 @@ onUnmounted(() => {
   background-position: center;
   transform: translateZ(0);
   will-change: transform;
+  pointer-events: none;
+}
+/* 动态视频背景：铺满、不占文档流、不拦截指针 */
+.sp-wallpaper-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translateZ(0);
+  pointer-events: none;
+  background-color: #111318;
+}
+/* 动态网页背景：整页 iframe，默认指针穿透，只有开启互动/摸鱼模式才接管 */
+.sp-wallpaper-web {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform: translateZ(0);
+  pointer-events: none;
+  background-color: transparent;
+}
+.sp-wallpaper-web.is-interactive {
+  pointer-events: auto;
+}
+/* 摸鱼模式开关：固定右下，仅动态网页背景出现 */
+.sp-slack-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 70px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--sp-border-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 999px;
+  background-color: rgba(17, 19, 24, 0.55);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background-color 180ms var(--sp-ease), color 180ms var(--sp-ease);
+}
+.sp-slack-toggle:hover {
+  background-color: rgba(17, 19, 24, 0.78);
+}
+.sp-slack-toggle:focus-visible {
+  outline: 2px solid var(--sp-accent, #0f766e);
+  outline-offset: 2px;
+}
+/* 摸鱼模式：图标、页签、搜索、时钟、页脚全部让位给背景网页 */
+.sp-home.is-slack-mode > .sp-skip-link,
+.sp-home.is-slack-mode .sp-hero,
+.sp-home.is-slack-mode .sp-content-wrap,
+.sp-home.is-slack-mode .sp-footer,
+.sp-home.is-slack-mode .sp-backtop-btn {
+  visibility: hidden;
   pointer-events: none;
 }
 

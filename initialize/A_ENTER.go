@@ -220,6 +220,6 @@ func Logo() {
 
 	versionInfo := cmn.GetSysVersionInfo()
 	fmt.Println("Version:", versionInfo.Version)
-	fmt.Println("Welcome to the X-Panel.")
-	fmt.Println("Project address:", "https://github.com/kermit6060-png/X-Panel")
+	fmt.Println("Welcome to the XH-Panel.")
+	fmt.Println("Project address:", "https://github.com/laozixh/XH-Panel")
 }

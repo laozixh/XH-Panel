@@ -110,13 +110,13 @@ func TestIsAllowedUpdateURL(t *testing.T) {
 
 func TestParseSHA256SumsAndChangelog(t *testing.T) {
 	validSum := strings.Repeat("a", 64)
-	content := "# comment\n" + validSum + "  xqu-panel_2.27_linux_amd64.tar.gz\n" + strings.Repeat("b", 64) + " *./xqu-panel_2.27_linux_arm64.tar.gz\n"
+	content := "# comment\n" + validSum + "  xh-panel_2.27_linux_amd64.tar.gz\n" + strings.Repeat("b", 64) + " *./xh-panel_2.27_linux_arm64.tar.gz\n"
 
-	got, err := parseSHA256Sums(content, "xqu-panel_2.27_linux_amd64.tar.gz")
+	got, err := parseSHA256Sums(content, "xh-panel_2.27_linux_amd64.tar.gz")
 	if err != nil || got != validSum {
 		t.Fatalf("parseSHA256Sums amd64 = (%q, %v), want %q", got, err, validSum)
 	}
-	gotArm, err := parseSHA256Sums(content, "xqu-panel_2.27_linux_arm64.tar.gz")
+	gotArm, err := parseSHA256Sums(content, "xh-panel_2.27_linux_arm64.tar.gz")
 	if err != nil || gotArm != strings.Repeat("b", 64) {
 		t.Fatalf("parseSHA256Sums arm64 = (%q, %v)", gotArm, err)
 	}
@@ -144,9 +144,9 @@ func TestCheckUpdateHandler(t *testing.T) {
 			PublishedAt: "2026-12-06T04:00:00Z",
 			Assets: []githubReleaseAsset{
 				{
-					Name:               "xqu-panel_2.27_linux_amd64.tar.gz",
+					Name:               "xh-panel_2.27_linux_amd64.tar.gz",
 					Size:               123456,
-					BrowserDownloadURL: "http://" + r.Host + "/download/xqu-panel_2.27_linux_amd64.tar.gz",
+					BrowserDownloadURL: "http://" + r.Host + "/download/xh-panel_2.27_linux_amd64.tar.gz",
 				},
 				{
 					Name:               "SHA256SUMS.txt",
@@ -212,10 +212,10 @@ func TestCheckUpdateHandler(t *testing.T) {
 func TestApplyUpdateEndToEndAndGuards(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	newBinaryContent := []byte("#!/bin/sh\necho 'X-Panel v2.27 (linux/amd64, go1.23)'\n")
+	newBinaryContent := []byte("#!/bin/sh\necho 'XH-Panel v2.27 (linux/amd64, go1.23)'\n")
 	archiveBytes, archiveSHA := buildTestTarGz(t, map[string][]byte{
-		"xqu-panel":         newBinaryContent,
-		"xqu-panel.service": []byte("[Unit]\nDescription=X-Panel\n"),
+		"xh-panel":         newBinaryContent,
+		"xh-panel.service": []byte("[Unit]\nDescription=XH-Panel\n"),
 	})
 
 	serveChecksum := archiveSHA
@@ -226,9 +226,9 @@ func TestApplyUpdateEndToEndAndGuards(t *testing.T) {
 			Body:    "- 自动更新测试",
 			Assets: []githubReleaseAsset{
 				{
-					Name:               "xqu-panel_2.27_linux_amd64.tar.gz",
+					Name:               "xh-panel_2.27_linux_amd64.tar.gz",
 					Size:               int64(len(archiveBytes)),
-					BrowserDownloadURL: "http://" + r.Host + "/download/xqu-panel_2.27_linux_amd64.tar.gz",
+					BrowserDownloadURL: "http://" + r.Host + "/download/xh-panel_2.27_linux_amd64.tar.gz",
 				},
 				{
 					Name:               "SHA256SUMS.txt",
@@ -238,18 +238,18 @@ func TestApplyUpdateEndToEndAndGuards(t *testing.T) {
 			},
 		})
 	})
-	mux.HandleFunc("/download/xqu-panel_2.27_linux_amd64.tar.gz", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/download/xh-panel_2.27_linux_amd64.tar.gz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(archiveBytes)
 	})
 	mux.HandleFunc("/download/SHA256SUMS.txt", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(serveChecksum + "  xqu-panel_2.27_linux_amd64.tar.gz\n"))
+		_, _ = w.Write([]byte(serveChecksum + "  xh-panel_2.27_linux_amd64.tar.gz\n"))
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
 	tmpDir := t.TempDir()
-	exePath := filepath.Join(tmpDir, "xqu-panel")
+	exePath := filepath.Join(tmpDir, "xh-panel")
 	origContent := []byte("OLD_BINARY_v2.26")
 	if err := os.WriteFile(exePath, origContent, 0755); err != nil {
 		t.Fatalf("write orig exe: %v", err)
@@ -348,7 +348,7 @@ func TestApplyUpdateEndToEndAndGuards(t *testing.T) {
 		deps.executablePath = func() (string, error) { return exePath, nil }
 		deps.verifyBinary = func(ctx context.Context, binPath string) error {
 			b, err := os.ReadFile(binPath)
-			if err != nil || !bytes.Contains(b, []byte("X-Panel v2.27")) {
+			if err != nil || !bytes.Contains(b, []byte("XH-Panel v2.27")) {
 				return errors.New("unexpected staged content")
 			}
 			return nil

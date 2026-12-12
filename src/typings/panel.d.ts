@@ -128,6 +128,18 @@ declare namespace Panel {
 
     interface panelConfig {
         backgroundImageSrc?: string
+        // 背景类型：0 静态图片 | 1 动态视频 | 2 动态网页
+        backgroundType?: number
+        // 动态视频背景地址
+        backgroundVideoSrc?: string
+        // 动态网页背景入口地址（由网页背景包安装后给出）
+        backgroundWebSrc?: string
+        // 动态网页背景不使用模糊
+        backgroundWebIgnoreBlur?: boolean
+        // 动态网页背景不使用遮罩
+        backgroundWebIgnoreMask?: boolean
+        // 允许与背景网页互动（默认关闭，指针穿透）
+        backgroundWebInteract?: boolean
         backgroundBlur?: number
         backgroundMaskNumber?: number
         backgroundMaskLight?: number

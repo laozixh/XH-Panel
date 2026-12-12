@@ -252,7 +252,7 @@ function handleSelectLanguage(key: string | number) {
 watch(
   () => i18n.global.locale,
   () => {
-    const appName = t('common.appName') || 'X-Panel'
+    const appName = t('common.appName') || 'XH-Panel'
     document.title = `${t('login.loginButton')} - ${appName}`
   },
   { immediate: true },
@@ -665,11 +665,11 @@ onMounted(() => {
       <footer class="sp-login-footer">
         <span>Powered by</span>
         <a
-          href="https://github.com/kermit6060-png/xqu-panel"
+          href="https://github.com/laozixh/XH-Panel"
           target="_blank"
           rel="noopener noreferrer"
           class="sp-login-link"
-        >X-Panel</a>
+        >XH-Panel</a>
       </footer>
     </main>
   </div>

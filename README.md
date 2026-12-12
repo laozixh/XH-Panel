@@ -1,14 +1,14 @@
-[[ 简体中文 ]](https://github.com/kermit6060-png/xqu-panel/blob/main/README.md) |
-[[ English ]](https://github.com/kermit6060-png/xqu-panel/blob/main/README_EN.md)
+[[ 简体中文 ]](https://github.com/laozixh/XH-Panel/blob/main/README.md) |
+[[ English ]](https://github.com/laozixh/XH-Panel/blob/main/README_EN.md)
 
 <div align="center">
 
 
-# X-Panel
+# XH-Panel
 
-[![GitHub Release](https://img.shields.io/github/v/release/kermit6060-png/xqu-panel?color=0F766E&label=Release)](https://github.com/kermit6060-png/xqu-panel/releases)
-[![GitHub](https://img.shields.io/badge/GitHub-X--Panel-242424?logo=github)](https://github.com/kermit6060-png/xqu-panel)
-[![Docker](https://img.shields.io/badge/GHCR-Docker-1c7aed?logo=docker&logoColor=fff)](https://github.com/kermit6060-png/xqu-panel/pkgs/container/xqu-panel)
+[![GitHub Release](https://img.shields.io/github/v/release/laozixh/XH-Panel?color=0F766E&label=Release)](https://github.com/laozixh/XH-Panel/releases)
+[![GitHub](https://img.shields.io/badge/GitHub-X--Panel-242424?logo=github)](https://github.com/laozixh/XH-Panel)
+[![Docker](https://img.shields.io/badge/GHCR-Docker-1c7aed?logo=docker&logoColor=fff)](https://github.com/laozixh/XH-Panel/pkgs/container/xh-panel)
 
 **高颜值、轻量级、开箱即用的自托管网站导航与网页收藏面板。**
 
@@ -228,10 +228,10 @@ AnGe-Panel 全面支持 **Docker 容器**、**Linux 原生单二进制** 与 **O
 在支持 Docker 的设备上执行以下命令即可一键启动：
 
 ```bash
-docker run -d --name xqu-panel --restart=unless-stopped \
+docker run -d --name xh-panel --restart=unless-stopped \
   -p 3006:3006 \
   -v /root/xqu-data:/data \
-  ghcr.io/kermit6060-png/xqu-panel:latest
+  ghcr.io/laozixh/XH-Panel:latest
 ```
 
 > 说明：`/root/xqu-data` 会持久化 `conf`、`database`、`uploads`、`runtime` 全部数据，后续升级只需保留该目录即可**无损升级**。也可使用仓库根目录的 [docker-compose.yml](./docker-compose.yml) 启动。
@@ -239,12 +239,12 @@ docker run -d --name xqu-panel --restart=unless-stopped \
 #### 无损升级
 
 ```bash
-docker pull ghcr.io/kermit6060-png/xqu-panel:latest
-docker stop xqu-panel && docker rm xqu-panel
-docker run -d --name xqu-panel --restart=unless-stopped \
+docker pull ghcr.io/laozixh/XH-Panel:latest
+docker stop xh-panel && docker rm xh-panel
+docker run -d --name xh-panel --restart=unless-stopped \
   -p 3006:3006 \
   -v /root/xqu-data:/data \
-  ghcr.io/kermit6060-png/xqu-panel:latest
+  ghcr.io/laozixh/XH-Panel:latest
 ```
 
 > 提示：如需自定义访问端口，Docker 桥接模式可直接修改宿主机映射 `-p 8080:3006`；使用 `--network host` 模式时可通过 `-e ANGE_PORT=8080` 直接指定容器监听端口。
@@ -258,11 +258,11 @@ docker run -d --name xqu-panel --restart=unless-stopped \
 #### 一键安装（交互或参数指定自定义端口）
 
 ```bash
-# 交互式安装（将提示输入自定义端口与数据目录，回车使用默认 3005 与 /opt/xqu-panel）
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh
+# 交互式安装（将提示输入自定义端口与数据目录，回车使用默认 3005 与 /opt/xh-panel）
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh
 
 # 或非交互直接指定自定义端口与数据目录（示例：8080 端口）
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/xqu-panel
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --port 8080 --data-dir /opt/xh-panel
 ```
 
 > 国内网络可前置镜像加速变量：`GH_PROXY=https://gh-proxy.com/ curl -fsSL ...`
@@ -271,18 +271,18 @@ curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scrip
 
 ```bash
 # 随时修改监听端口并自动重启
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --set-port 8888
 
 # 保留数据目录与自定义端口无损升级
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --upgrade
 
 # 卸载服务与程序（默认保留数据目录；加 --purge 可一并清除数据）
-curl -fsSL https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
 
 # 查看服务状态与实时日志 / 重置管理员密码
-sudo systemctl status xqu-panel
-sudo journalctl -u xqu-panel -f
-sudo /usr/local/bin/xqu-panel -data-dir /opt/xqu-panel -password-reset
+sudo systemctl status xh-panel
+sudo journalctl -u xh-panel -f
+sudo /usr/local/bin/xh-panel -data-dir /opt/xh-panel -password-reset
 ```
 
 ---
@@ -298,35 +298,35 @@ sudo /usr/local/bin/xqu-panel -data-dir /opt/xqu-panel -password-reset
 
 ```sh
 # 默认端口 3005 安装
-sh -c "$(wget -qO- https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-openwrt.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-openwrt.sh)"
 
 # 指定自定义端口（如 8080）与外挂存储数据目录（适合内置 Flash 较小的路由器）
-wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/kermit6060-png/xqu-panel/main/scripts/install-openwrt.sh
-sh /tmp/install-openwrt.sh --port 8080 --data-dir /mnt/sda1/xqu-panel
+wget -qO /tmp/install-openwrt.sh https://raw.githubusercontent.com/laozixh/XH-Panel/main/scripts/install-openwrt.sh
+sh /tmp/install-openwrt.sh --port 8080 --data-dir /mnt/sda1/xh-panel
 ```
 
 #### 方式二：安装 Release 中的 `.ipk` 软件包（OpenWrt 21.02–24.10 `opkg`）
 
 > OpenWrt 25.x 已切换为 `apk` 包管理器，推荐使用上方「方式一」一键脚本；OpenWrt 21.02–24.10（`opkg`）两种方式均可。
 
-从 [GitHub Releases](https://github.com/kermit6060-png/xqu-panel/releases) 下载对应架构的 `xqu-panel_<版本>_<架构>.ipk` 及架构无关的 `luci-app-xqu-panel_<版本>_all.ipk`：
+从 [GitHub Releases](https://github.com/laozixh/XH-Panel/releases) 下载对应架构的 `xh-panel_<版本>_<架构>.ipk` 及架构无关的 `luci-app-xh-panel_<版本>_all.ipk`：
 
 ```sh
-opkg install xqu-panel_*_*.ipk luci-app-xqu-panel_*_all.ipk
+opkg install xh-panel_*_*.ipk luci-app-xh-panel_*_all.ipk
 ```
 
-安装完成后刷新 OpenWrt 管理后台，即可在 **「服务 → X-Panel」** 中可视化开关服务、修改自定义端口/数据目录并一键打开面板。
+安装完成后刷新 OpenWrt 管理后台，即可在 **「服务 → XH-Panel」** 中可视化开关服务、修改自定义端口/数据目录并一键打开面板。
 
 #### OpenWrt 修改端口与日常管理
 
 ```sh
 # 通过 UCI 一行修改自定义端口并自动重载生效
-uci set xqu-panel.main.port='8080'
-uci commit xqu-panel
-/etc/init.d/xqu-panel restart
+uci set xh-panel.main.port='8080'
+uci commit xh-panel
+/etc/init.d/xh-panel restart
 
 # 查看运行日志（内存循环日志，不写闪存）
-logread -e xqu-panel
+logread -e xh-panel
 
 # 无损升级（保留自定义端口与数据目录，亦可在「系统设置 → 关于」一键热升级）
 sh /tmp/install-openwrt.sh --upgrade
@@ -372,14 +372,6 @@ sh /tmp/install-openwrt.sh --upgrade
 
 ---
 
-## 🏖️ 交流与生态
-
-- **OPENDOOR**：[按需付费 AI 接口](https://ai.opendoor.sbs)
-- **DownMan**：[极速下载工具](https://downman.sbs)
-- **TOPIP**：[纯净住宅 IP](https://topip.sbs)
-
----
-
 ## ❤️ 致谢
 
 - 本项目基于 [Sun-Panel v1.3.0 开源版](https://github.com/hslr-s/sun-panel) 二次开发，感谢原作者的辛勤付出！
@@ -387,4 +379,4 @@ sh /tmp/install-openwrt.sh --upgrade
 
 ---
 
-[![Star History Chart](https://api.star-history.com/svg?repos=kermit6060-png/xqu-panel&type=Date)](https://star-history.com/#kermit6060-png/xqu-panel&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=laozixh/XH-Panel&type=Date)](https://star-history.com/#laozixh/XH-Panel&Date)
