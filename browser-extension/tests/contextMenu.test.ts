@@ -190,13 +190,13 @@ describe('context menu 3-level plan & helpers', () => {
     })
 
     const linkTarget = resolveContextSaveTarget('webpage', {
-      linkUrl: 'https://github.com/liandu2024/XH-Panel/releases',
+      linkUrl: 'https://github.com/laozixh/XH-Panel/releases',
       pageUrl: 'https://news.ycombinator.com',
       selectionText: 'XH-Panel Releases',
     })
     expect(linkTarget).toEqual({
-      rawUrl: 'https://github.com/liandu2024/XH-Panel/releases',
-      finalUrl: 'https://github.com/liandu2024/XH-Panel/releases',
+      rawUrl: 'https://github.com/laozixh/XH-Panel/releases',
+      finalUrl: 'https://github.com/laozixh/XH-Panel/releases',
       title: 'XH-Panel Releases',
       displayHost: 'github.com',
     })

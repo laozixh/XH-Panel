@@ -68,7 +68,7 @@ describe('url utilities (XH-Panel parity)', () => {
     expect(extractSyncDedupKey('https://github.com/org/repo1/', 'url')).toBe('https://github.com/org/repo1')
     expect(extractSyncDedupKey('https://github.com/org/repo2', 'url')).toBe('https://github.com/org/repo2')
 
-    expect(formatCompactUrlDisplay('https://github.com/liandu2024/XH-Panel/')).toBe('github.com/liandu2024/XH-Panel')
+    expect(formatCompactUrlDisplay('https://github.com/laozixh/XH-Panel/')).toBe('github.com/laozixh/XH-Panel')
     expect(formatCompactUrlDisplay('http://192.168.1.10:3005/')).toBe('192.168.1.10:3005')
   })
 

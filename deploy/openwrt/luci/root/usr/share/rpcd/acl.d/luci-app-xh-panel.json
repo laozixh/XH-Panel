@@ -1,0 +1,14 @@
+{
+	"luci-app-xh-panel": {
+		"description": "Grant UCI and procd service status access for XH-Panel",
+		"read": {
+			"ubus": {
+				"service": [ "list" ]
+			},
+			"uci": [ "xh-panel" ]
+		},
+		"write": {
+			"uci": [ "xh-panel" ]
+		}
+	}
+}

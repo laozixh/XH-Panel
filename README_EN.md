@@ -169,20 +169,20 @@
 
 ## 🧩 Official Browser Extension (Chrome / Edge)
 
-An open-source **Manifest V3** companion extension built for self-hosted AnGe-Panel instances — zero telemetry, zero relay servers, communicating directly between your browser and your own server.
+An open-source **Manifest V3** companion extension built for self-hosted XH-Panel instances — zero telemetry, zero relay servers, communicating directly between your browser and your own server.
 
 <table>
   <tr>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-quick-add-en.png" width="100%" alt="AnGe-Panel Extension Quick Add (Light)" /><br />
+      <img src="./doc/images/extension/ext-quick-add-en.png" width="100%" alt="XH-Panel Extension Quick Add (Light)" /><br />
       <sub>Quick Add (Website Nav / Webpages + Auto Favicon)</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-duplicate-dark-en.png" width="100%" alt="AnGe-Panel Extension Duplicate Check (Dark)" /><br />
+      <img src="./doc/images/extension/ext-duplicate-dark-en.png" width="100%" alt="XH-Panel Extension Duplicate Check (Dark)" /><br />
       <sub>Smart Deduplication (Dark Sync + Inline Group Hint)</sub>
     </td>
     <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-sync-bookmarks-en.png" width="100%" alt="AnGe-Panel Extension Sync Bookmarks" /><br />
+      <img src="./doc/images/extension/ext-sync-bookmarks-en.png" width="100%" alt="XH-Panel Extension Sync Bookmarks" /><br />
       <sub>Sync Bookmarks (Auto-Merged Folders & Skip Existing)</sub>
     </td>
   </tr>
@@ -190,17 +190,17 @@ An open-source **Manifest V3** companion extension built for self-hosted AnGe-Pa
 
 ### Key Capabilities
 
-- **Zero-Config Auto Pairing & Live Appearance Sync**: Simply open and sign in to your AnGe-Panel tab to pair automatically (no manual server URL or credentials needed); also supports scanning/switching multiple instances and automatically mirrors your panel's light/dark theme, language, and global corner radius.
+- **Zero-Config Auto Pairing & Live Appearance Sync**: Simply open and sign in to your XH-Panel tab to pair automatically (no manual server URL or credentials needed); also supports scanning/switching multiple instances and automatically mirrors your panel's light/dark theme, language, and global corner radius.
 - **Quick Save Active Page (`Alt+S` or Right-Click)**: Save to Website Navigation (auto-trimmed root domain, click URL to toggle full path) or Webpages (full URL), with quick title helpers (`Page Title | Subdomain | Domain`), automatic favicon extraction & offline caching, and instant inline duplicate detection in the header.
 - **Folder-by-Folder Bookmark Sync**: Switch between Bookmarks Bar, Other Bookmarks, and Mobile Bookmarks, merge nested subfolders into top-level groups, select/invert/filter items, and automatically skip domains already saved in your panel.
 - **Independent Release & In-App Latest Detection**: Released independently via `ext-v*` tags; **Settings → Browser Extension** inside your panel automatically detects the latest GitHub extension package for one-click download and pairing.
 
 ### Installation
 
-1. **Direct from Your Panel (Recommended)**: Sign in to AnGe-Panel, open **Settings → Browser Extension**, click **Download Package (.zip)** (auto-resolves the latest `ext-v*` package from GitHub), and extract it to a permanent folder.
-2. **From GitHub Releases**: Download `ange-panel-extension.zip` from the latest `ext-v*` tag on [GitHub Releases](https://github.com/liandu2024/AnGe-Panel/releases) and extract it.
+1. **Direct from Your Panel (Recommended)**: Sign in to XH-Panel, open **Settings → Browser Extension**, click **Download Package (.zip)** (auto-resolves the latest `ext-v*` package from GitHub), and extract it to a permanent folder.
+2. **From GitHub Releases**: Download `xh-panel-extension.zip` from the latest `ext-v*` tag on [GitHub Releases](https://github.com/laozixh/XH-Panel/releases) and extract it.
 3. **Load in Browser**: Open `chrome://extensions/` or `edge://extensions/`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
-4. **Auto Pair**: Refresh your signed-in AnGe-Panel tab (or click **Auto Connect** under **Settings → Browser Extension**) to complete pairing.
+4. **Auto Pair**: Refresh your signed-in XH-Panel tab (or click **Auto Connect** under **Settings → Browser Extension**) to complete pairing.
 
 > Source code, build steps, and store listing details are in [browser-extension/README.md](./browser-extension/README.md) (Chrome Web Store Extension ID: `bkhlfjcacmhiiodgmjibkmfomnamlmff`).
 
@@ -208,7 +208,7 @@ An open-source **Manifest V3** companion extension built for self-hosted AnGe-Pa
 
 ## 🚀 Three-Platform Deployment (Docker / Linux / OpenWrt)
 
-AnGe-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWrt routers**, all with custom ports and lossless upgrades:
+XH-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWrt routers**, all with custom ports and lossless upgrades:
 
 | Platform | Target Environments | Architectures | Install Method | Upgrade Path |
 | :--- | :--- | :--- | :--- | :--- |
@@ -220,25 +220,25 @@ AnGe-Panel natively supports **Docker**, **Linux static binaries**, and **OpenWr
 
 ```bash
 docker run -d --name xh-panel --restart=unless-stopped \
-  -p 3006:3006 \
-  -v /root/xqu-data:/data \
-  ghcr.io/laozixh/XH-Panel:latest
+  -p 3005:3005 \
+  -v /root/xh-data:/data \
+  ghcr.io/laozixh/xh-panel:latest
 ```
 
-> Note: `/root/xqu-data` persists `conf`, `database`, `uploads`, and `runtime`. Keep this volume for lossless upgrades. You can also deploy via [docker-compose.yml](./docker-compose.yml).
+> Note: `/root/xh-data` persists `conf`, `database`, `uploads`, and `runtime`. Keep this volume for lossless upgrades. You can also deploy via [docker-compose.yml](./docker-compose.yml).
 
 #### Upgrade
 
 ```bash
-docker pull ghcr.io/laozixh/XH-Panel:latest
+docker pull ghcr.io/laozixh/xh-panel:latest
 docker stop xh-panel && docker rm xh-panel
 docker run -d --name xh-panel --restart=unless-stopped \
-  -p 3006:3006 \
-  -v /root/xqu-data:/data \
-  ghcr.io/laozixh/XH-Panel:latest
+  -p 3005:3005 \
+  -v /root/xh-data:/data \
+  ghcr.io/laozixh/xh-panel:latest
 ```
 
-> Tip: Customize the port via `-p 8080:3006` in bridge mode, or pass `-e ANGE_PORT=8080` when using `--network host`.
+> Tip: Customize the port via `-p 8080:3005` in bridge mode, or pass `-e XH_PANEL_PORT=8080` when using `--network host`.
 
 ---
 
@@ -284,15 +284,15 @@ uci set xh-panel.main.port='8080' && uci commit xh-panel && /etc/init.d/xh-panel
 
 ## ⚙️ CLI Flags & Environment Variables
 
-Port precedence (highest to lowest): **`-port` > `ANGE_PORT` > `conf/conf.ini` (`http_port`) > `3005`**.
+Port precedence (highest to lowest): **`-port` > `XH_PANEL_PORT` > `conf/conf.ini` (`http_port`) > `3005`**.
 
 | Flag | Env Var | Description | Default |
 | :--- | :--- | :--- | :--- |
-| `-port` | `ANGE_PORT` | Custom HTTP listen port (1–65535) | `3005` (or `conf.ini`) |
-| `-host` | `ANGE_HOST` | Custom bind IP/host (e.g. `127.0.0.1`, `192.168.1.1`) | empty (all interfaces) |
-| `-data-dir` | `ANGE_DATA_DIR` | Data root storing `conf/`, `database/`, `uploads/`, `runtime/` | current working dir |
-| `-web-dir` | `ANGE_WEB_DIR` | Optional external frontend directory overriding embedded assets | `./web` or embedded |
-| `-log-file` | `ANGE_LOG_FILE` | Enable rotating file log (`false` = stdout only) | `true` (`false` in service units) |
+| `-port` | `XH_PANEL_PORT` | Custom HTTP listen port (1–65535) | `3005` (or `conf.ini`) |
+| `-host` | `XH_PANEL_HOST` | Custom bind IP/host (e.g. `127.0.0.1`, `192.168.1.1`) | empty (all interfaces) |
+| `-data-dir` | `XH_PANEL_DATA_DIR` | Data root storing `conf/`, `database/`, `uploads/`, `runtime/` | current working dir |
+| `-web-dir` | `XH_PANEL_WEB_DIR` | Optional external frontend directory overriding embedded assets | `./web` or embedded |
+| `-log-file` | `XH_PANEL_LOG_FILE` | Enable rotating file log (`false` = stdout only) | `true` (`false` in service units) |
 | `-version` | — | Print version and architecture and exit | — |
 | `-password-reset` | — | Reset first admin password (works with `-data-dir`) | — |
 

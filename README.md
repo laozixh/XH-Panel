@@ -126,7 +126,21 @@
 
 ---
 
-### 7) 素材资产管理与防误删保护
+### 7) 动态背景：静态壁纸 · 动态视频 · 整页动态网页
+
+壁纸之外，XH-Panel 把「背景」做成真正可玩的一层：**背景类型**在 风格设置 里一键切换，三种形态共用同一套模糊与遮罩参数。
+
+- **静态图片**：上传或填外链，毛玻璃模糊（0–40px）与亮暗遮罩独立可调。
+- **动态视频**：填入 mp4 / webm 直链即可整屏循环静音播放；视频层 `object-fit: cover` 铺满、不占文档流、不拦截图标点击，模糊与遮罩继续生效。
+- **动态网页**：把整页网页（WebGL 场景、可视化大屏、监控看板…）当背景。支持粘贴背景包地址安装、上传 zip 或单个 html；已安装列表可一键「使用 / 删除」，包内没有 `index.html` 时自动给出候选入口；背景包落在 `uploads/webbackgrounds/u<用户ID>/`，随 `/data` 持久化，升级不丢。
+- **三个细粒度开关**：不使用模糊、不使用遮罩、允许与背景网页互动（默认关闭 → 鼠标穿透到图标；开启后点击与滚动交给背景网页，顶栏工具组仍可点击，随时进设置关掉）。
+- **摸鱼模式**：仅动态网页背景可用，右下角眼睛按钮一键进出；开启后图标、分组页签、搜索栏、时钟与页脚整页让位，整个页面交给背景网页，状态写入浏览器本地存储，刷新后保持。
+
+> 背景包建议用相对路径引用资源；单个包上限 256MB。内网与公网部署行为一致。
+
+---
+
+### 8) 素材资产管理与防误删保护
 
 
 - **图标与壁纸集中管理**：「图标素材」与「背景壁纸」分栏管理，支持按使用状态（**全部 / 使用中 / 未使用**）筛选、按文件名或关联站点检索及分页浏览。
@@ -134,7 +148,7 @@
 
 ---
 
-### 8) 丝滑多语言、亮暗同步登录页与移动端体验
+### 9) 丝滑多语言、亮暗同步登录页与移动端体验
 
 <table>
   <tr>
@@ -167,7 +181,7 @@
 
 ---
 
-### 9) 可靠备份、长效会话与全栈安全
+### 10) 可靠备份、长效会话与全栈安全
 
 - **完整 ZIP 备份与多源迁移**：支持一键导出包含全部图标、壁纸、分组站点与外观样式的完整 ZIP 备份包，导入支持「追加 / 覆盖」双模式（服务端单事务全量校验，异常整批回滚）；同时支持直接导入浏览器收藏夹 HTML 与从原 Sun-Panel 无缝迁移。
 - **公开访客空间 & 私密分组隔离**：管理员可按分组灵活标记「公开 / 私密」，未登录访客可直接浏览公开导航与自定义多链接名称，私密内容严格隔离保护。
@@ -178,23 +192,23 @@
 
 ## 🧩 官方浏览器插件（Chrome / Edge）
 
-专为自托管 AnGe-Panel 打造的开源 **Manifest V3** 配套浏览器扩展，零统计、零中转服务器，浏览器与你的自建面板直连通信。
+专为自托管 XH-Panel 打造的开源 **Manifest V3** 配套浏览器扩展，零统计、零中转服务器，浏览器与你的自建面板直连通信。
 
 
 
 ### 核心能力
 
-- **零配置无感配对 & 外观同步**：在浏览器打开并登录你的 AnGe-Panel 页面即可自动安全配对，无需手动填地址或账号密码；支持多面板一键扫描切换，并实时同步面板的浅色/深色主题、界面语言与全局圆角。
+- **零配置无感配对 & 外观同步**：在浏览器打开并登录你的 XH-Panel 页面即可自动安全配对，无需手动填地址或账号密码；支持多面板一键扫描切换，并实时同步面板的浅色/深色主题、界面语言与全局圆角。
 - **快捷收藏当前网页（`Alt+S` / 页面右键）**：一键添加到「网站导航」（默认精简根域名，轻点地址可切换完整 URL）或「网页收藏」（保留完整地址）；内置 `提取标题 | 域名前缀 | 域名` 工具、自动提取图标并离线缓存至面板，同时在右上角实时提示重复链接所在分组。
 - **分目录同步浏览器书签**：支持 `书签栏 / 其他书签 / 移动设备` 切换，多级嵌套子目录自动合并为一级分组，支持全选、反选、逐项勾选并自动跳过面板中已存在的域名。
 - **独立发版与站内自动识别最新版**：浏览器插件拥有独立版本发布流（`ext-v*`），在面板 **「系统设置 → 浏览器插件」** 中可实时查看当前连接状态、自动识别 GitHub 最新扩展包版本并一键下载更新。
 
 ### 安装与连接
 
-1. **推荐方式（面板内直接下载）**：登录你的 AnGe-Panel，进入 **「系统设置 → 浏览器插件」**，点击 **「下载安装包 (.zip)」**（自动解析 GitHub 最新独立扩展包）并解压到本地固定目录。
-2. **手动从 GitHub Releases 下载**：前往 [GitHub Releases](https://github.com/liandu2024/AnGe-Panel/releases) 下载最新 `ext-v*` 发布中的 `ange-panel-extension.zip` 并解压。
+1. **推荐方式（面板内直接下载）**：登录你的 XH-Panel，进入 **「系统设置 → 浏览器插件」**，点击 **「下载安装包 (.zip)」**（自动解析 GitHub 最新独立扩展包）并解压到本地固定目录。
+2. **手动从 GitHub Releases 下载**：前往 [GitHub Releases](https://github.com/laozixh/XH-Panel/releases) 下载最新 `ext-v*` 发布中的 `xh-panel-extension.zip` 并解压。
 3. **加载扩展**：打开 `chrome://extensions/` 或 `edge://extensions/`，开启右上角/左侧的 **「开发人员模式」**，点击 **「加载已解压的扩展程序」** 并选择解压后的文件夹。
-4. **自动配对**：回到已登录的 AnGe-Panel 网页刷新一次（或在「系统设置 → 浏览器插件」点击「自动连接」），即完成零配置绑定。
+4. **自动配对**：回到已登录的 XH-Panel 网页刷新一次（或在「系统设置 → 浏览器插件」点击「自动连接」），即完成零配置绑定。
 
 > 扩展源码、本地构建打包与 Chrome / Edge 商店说明详见 [browser-extension/README.md](./browser-extension/README.md)（Chrome Web Store 扩展 ID：`bkhlfjcacmhiiodgmjibkmfomnamlmff`）。
 
@@ -216,31 +230,33 @@ XH-Panel 全面支持 **Docker 容器**、**Linux 原生单二进制** 与 **Ope
 
 ```bash
 docker run -d --name xh-panel --restart=unless-stopped \
-  -p 3006:3006 \
-  -v /root/xqu-data:/data \
-  ghcr.io/laozixh/XH-Panel:latest
+  -p 3005:3005 \
+  -v /root/xh-data:/data \
+  ghcr.io/laozixh/xh-panel:latest
 ```
 
-> 说明：`/root/xqu-data` 会持久化 `conf`、`database`、`uploads`、`runtime` 全部数据，后续升级只需保留该目录即可**无损升级**。也可使用仓库根目录的 [docker-compose.yml](./docker-compose.yml) 启动。
+> 说明：`/root/xh-data` 会持久化 `conf`、`database`、`uploads`、`runtime` 全部数据，后续升级只需保留该目录即可**无损升级**。也可使用仓库根目录的 [docker-compose.yml](./docker-compose.yml) 启动。
 
 #### 无损升级
 
 ```bash
-docker pull ghcr.io/laozixh/XH-Panel:latest
+docker pull ghcr.io/laozixh/xh-panel:latest
 docker stop xh-panel && docker rm xh-panel
 docker run -d --name xh-panel --restart=unless-stopped \
-  -p 3006:3006 \
-  -v /root/xqu-data:/data \
-  ghcr.io/laozixh/XH-Panel:latest
+  -p 3005:3005 \
+  -v /root/xh-data:/data \
+  ghcr.io/laozixh/xh-panel:latest
 ```
 
-> 提示：如需自定义访问端口，Docker 桥接模式可直接修改宿主机映射 `-p 8080:3006`；使用 `--network host` 模式时可通过 `-e ANGE_PORT=8080` 直接指定容器监听端口。
+> 提示：如需自定义访问端口，Docker 桥接模式可直接修改宿主机映射 `-p 8080:3005`；使用 `--network host` 模式时可通过 `-e XH_PANEL_PORT=8080` 直接指定容器监听端口。
 
 ---
 
 ### 🐧 2. Linux 原生部署（支持自定义端口与热升级）
 
 提供零依赖纯 Go 静态单二进制（内嵌前端资源，无需 Node/Docker），原生支持 **Ubuntu / Debian / CentOS / Rocky / Fedora / Arch / Alpine / Armbian / PVE** 等发行版，覆盖 `amd64`、`arm64`、`armv7`、`386`、`riscv64` 架构；支持在 **「系统设置 → 关于」** 直接一键原地热升级。
+
+> 产物命名：`xh-panel_<版本>_linux_<架构>.tar.gz`（`amd64` / `arm64` / `armv7` / `386` / `riscv64`），包内为 `xh-panel` 与 `xh-panel.service`。
 
 #### 一键安装（交互或参数指定自定义端口）
 
@@ -302,6 +318,10 @@ sh /tmp/install-openwrt.sh --port 8080 --data-dir /mnt/sda1/xh-panel
 opkg install xh-panel_*_*.ipk luci-app-xh-panel_*_all.ipk
 ```
 
+> ⚠️ **从旧包名升级**：2.0.0.2 起软件包名由 `ange-panel` 改为 `xh-panel`。老用户在安装新 `.ipk` 前请先执行
+> `opkg remove ange-panel luci-app-ange-panel`，装好后把 `/etc/config/ange-panel` 里的端口、数据目录等配置手工搬到 `/etc/config/xh-panel`
+> （数据目录内容无需迁移，保持原路径即可）。
+
 安装完成后刷新 OpenWrt 管理后台，即可在 **「服务 → XH-Panel」** 中可视化开关服务、修改自定义端口/数据目录并一键打开面板。
 
 #### OpenWrt 修改端口与日常管理
@@ -323,15 +343,15 @@ sh /tmp/install-openwrt.sh --upgrade
 
 ## ⚙️ 命令行参数与环境变量参考
 
-自定义监听端口优先级（由高到低）：**`-port` 参数 > `ANGE_PORT` 环境变量 > `conf/conf.ini` (`http_port`) > 默认 `3005`**。
+自定义监听端口优先级（由高到低）：**`-port` 参数 > `XH_PANEL_PORT` 环境变量 > `conf/conf.ini` (`http_port`) > 默认 `3005`**。
 
 | 参数 | 环境变量 | 说明 | 默认值 |
 | :--- | :--- | :--- | :--- |
-| `-port` | `ANGE_PORT` | 自定义 HTTP 监听端口（1–65535） | `3005`（或 `conf.ini`） |
-| `-host` | `ANGE_HOST` | 自定义绑定地址（如 `127.0.0.1`、`192.168.1.1`） | 空（监听全部网卡） |
-| `-data-dir` | `ANGE_DATA_DIR` | 数据根目录（存放 `conf/`、`database/`、`uploads/`、`runtime/`） | 当前目录 |
-| `-web-dir` | `ANGE_WEB_DIR` | 可选外部前端目录（存在时优先覆盖内嵌前端） | 自动探测 `./web` 或内置资源 |
-| `-log-file` | `ANGE_LOG_FILE` | 是否写入滚动日志文件（`false` 时仅输出 stdout） | `true`（服务脚本默认 `false`） |
+| `-port` | `XH_PANEL_PORT` | 自定义 HTTP 监听端口（1–65535） | `3005`（或 `conf.ini`） |
+| `-host` | `XH_PANEL_HOST` | 自定义绑定地址（如 `127.0.0.1`、`192.168.1.1`） | 空（监听全部网卡） |
+| `-data-dir` | `XH_PANEL_DATA_DIR` | 数据根目录（存放 `conf/`、`database/`、`uploads/`、`runtime/`） | 当前目录 |
+| `-web-dir` | `XH_PANEL_WEB_DIR` | 可选外部前端目录（存在时优先覆盖内嵌前端） | 自动探测 `./web` 或内置资源 |
+| `-log-file` | `XH_PANEL_LOG_FILE` | 是否写入滚动日志文件（`false` 时仅输出 stdout） | `true`（服务脚本默认 `false`） |
 | `-version` | — | 查看版本号与编译架构后退出 | — |
 | `-password-reset` | — | 重置首位管理员密码（可搭配 `-data-dir` 使用） | — |
 

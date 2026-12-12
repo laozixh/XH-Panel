@@ -19,11 +19,24 @@ import (
 
 const (
 	defaultExtensionReleasesAPIURL = "https://api.github.com/repos/" + defaultUpdateRepo + "/releases?per_page=50"
-	defaultExtensionDownloadURL    = "https://github.com/" + defaultUpdateRepo + "/releases/latest/download/ange-panel-extension.zip"
+	defaultExtensionDownloadURL    = "https://github.com/" + defaultUpdateRepo + "/releases/latest/download/xh-panel-extension.zip"
 	defaultExtensionReleasesPage   = "https://github.com/" + defaultUpdateRepo + "/releases"
 	extensionReleaseCacheTTL       = 3 * time.Minute
 	maxExtensionReleasesJSONBytes  = 2 * 1024 * 1024
+
+	// 扩展产物名：新版统一为 xh-panel-extension.zip
+	extensionAssetPrefix = "xh-panel-extension"
+	// 历史版本曾以 AnGe 命名发布，保持识别能力以免老用户升级后拿不到包
+	legacyExtensionAssetPrefix = "ange-panel-extension"
 )
+
+// isExtensionAssetName 判断发布资产是否为浏览器扩展包（兼容新旧命名）。
+func isExtensionAssetName(lowerName string) bool {
+	if !strings.HasSuffix(lowerName, ".zip") {
+		return false
+	}
+	return strings.HasPrefix(lowerName, extensionAssetPrefix) || strings.HasPrefix(lowerName, legacyExtensionAssetPrefix)
+}
 
 // ExtensionReleaseInfo 返回给「系统设置 / 浏览器插件」的动态最新版下载信息。
 type ExtensionReleaseInfo struct {
@@ -49,7 +62,7 @@ var (
 
 func fallbackExtensionReleaseInfo() ExtensionReleaseInfo {
 	return ExtensionReleaseInfo{
-		AssetName:   "ange-panel-extension.zip",
+		AssetName:   "xh-panel-extension.zip",
 		DownloadUrl: defaultExtensionDownloadURL,
 		ReleaseUrl:  defaultExtensionReleasesPage,
 		Source:      "fallback",
@@ -67,7 +80,7 @@ func isTrustedGitHubExtensionURL(raw string) bool {
 
 func isExtensionZipAssetName(name string) bool {
 	lower := strings.ToLower(strings.TrimSpace(name))
-	return strings.HasPrefix(lower, "ange-panel-extension") && strings.HasSuffix(lower, ".zip")
+	return isExtensionAssetName(lower)
 }
 
 func extractExtensionVersionLabel(tagName, assetName string) string {
@@ -79,11 +92,11 @@ func extractExtensionVersionLabel(tagName, assetName string) string {
 		}
 	}
 	lowerAsset := strings.ToLower(strings.TrimSpace(assetName))
-	if strings.HasPrefix(lowerAsset, "ange-panel-extension-v") && strings.HasSuffix(lowerAsset, ".zip") {
-		return strings.TrimSuffix(assetName[len("ange-panel-extension-v"):], ".zip")
+	if strings.HasPrefix(lowerAsset, extensionAssetPrefix+"-v") && strings.HasSuffix(lowerAsset, ".zip") {
+		return strings.TrimSuffix(assetName[len(extensionAssetPrefix+"-v"):], ".zip")
 	}
-	if strings.HasPrefix(lowerAsset, "ange-panel-extension_") && strings.HasSuffix(lowerAsset, ".zip") {
-		return strings.TrimSuffix(assetName[len("ange-panel-extension_"):], ".zip")
+	if strings.HasPrefix(lowerAsset, extensionAssetPrefix+"_") && strings.HasSuffix(lowerAsset, ".zip") {
+		return strings.TrimSuffix(assetName[len(extensionAssetPrefix+"_"):], ".zip")
 	}
 	return normalizeVersionString(tag)
 }
@@ -135,8 +148,8 @@ func pickLatestExtensionRelease(releases []githubReleasePayload) (ExtensionRelea
 			if !isTrustedGitHubExtensionURL(asset.BrowserDownloadURL) {
 				continue
 			}
-			// 优先选择标准固定文件名 ange-panel-extension.zip
-			if strings.EqualFold(strings.TrimSpace(asset.Name), "ange-panel-extension.zip") {
+			// 优先选择标准固定文件名 xh-panel-extension.zip（兼容旧的 ange-panel-extension.zip）
+			if strings.EqualFold(strings.TrimSpace(asset.Name), "xh-panel-extension.zip") || strings.EqualFold(strings.TrimSpace(asset.Name), "ange-panel-extension.zip") {
 				chosen = asset
 				break
 			}

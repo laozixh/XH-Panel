@@ -49,7 +49,7 @@
   • Folder-by-Folder Bookmark Sync: Browse your Bookmark Bar, Other Bookmarks, or Mobile Bookmarks, merge nested subfolders into top-level groups, select/invert/filter items, skip existing domains automatically, and sync in one click.
   • Privacy First & 100% Open Source: Zero analytics, zero telemetry, zero third-party servers. All requests go directly between your browser and your own self-hosted XH-Panel server.
 
-  Self-hosted server project: https://github.com/liandu2024/XH-Panel
+  Self-hosted server project: https://github.com/laozixh/XH-Panel
   ```
 - **Description（简体中文，直接粘贴）**：
   ```text
@@ -62,11 +62,11 @@
   • 浏览器收藏夹按目录同步：支持书签栏 / 其他书签 / 移动设备切换，多级子目录合并为一级分组，单行带图标预览并支持全选/反选/取消及自动跳过已存在站点。
   • 纯净开源、隐私优先：零统计、零追踪、无任何开发者中转服务器，所有数据仅在您的浏览器与自建 XH-Panel 实例之间直连。
 
-  开源项目主页：https://github.com/liandu2024/XH-Panel
+  开源项目主页：https://github.com/laozixh/XH-Panel
   ```
 - **Category**：`Productivity`（生产工具）
-- **Official URL / Homepage URL**：`https://github.com/liandu2024/XH-Panel`
-- **Support URL**：`https://github.com/liandu2024/XH-Panel/issues`
+- **Official URL / Homepage URL**：`https://github.com/laozixh/XH-Panel`
+- **Support URL**：`https://github.com/laozixh/XH-Panel/issues`
 
 ---
 
@@ -112,7 +112,7 @@
 
 - **Privacy policy URL（隐私政策地址）**：
   ```text
-  https://github.com/liandu2024/XH-Panel/blob/main/browser-extension/PRIVACY.md
+  https://github.com/laozixh/XH-Panel/blob/main/browser-extension/PRIVACY.md
   ```
 
 ---
@@ -137,7 +137,7 @@ How to verify the extension:
 3. Navigate to any website (e.g. https://example.com), click the extension icon (or press Alt+S / right-click), and click "Add to Website Nav" or "Add to Webpages" to verify quick saving and duplicate detection.
 4. Click the bookmark sync button in the popup header to preview browser bookmark folders and sync selected items to the panel.
 
-Full source code: https://github.com/liandu2024/XH-Panel/tree/main/browser-extension
+Full source code: https://github.com/laozixh/XH-Panel/tree/main/browser-extension
 ```
 
 ---
@@ -150,8 +150,8 @@ Full source code: https://github.com/liandu2024/XH-Panel/tree/main/browser-exten
 2. 进入 **Overview → Create new extension** → 上传最新版 `browser-extension/xh-panel-extension-v<版本>.zip`（与 Chrome 商店**同一份 ZIP**）。
 3. 填写商店资料：
    - **Category**：`Productivity`
-   - **Privacy policy URL**：`https://github.com/liandu2024/XH-Panel/blob/main/browser-extension/PRIVACY.md`
-   - **Website / Support URL**：`https://github.com/liandu2024/XH-Panel`
+   - **Privacy policy URL**：`https://github.com/laozixh/XH-Panel/blob/main/browser-extension/PRIVACY.md`
+   - **Website / Support URL**：`https://github.com/laozixh/XH-Panel`
    - **Extension logo**：上传 `browser-extension/store-assets/logo-300x300.png`（300×300 PNG）
    - **Screenshots & Promo tile**：复用 `browser-extension/store-assets/` 下的 `1280×800` 截图与 `440×280` 小图块
    - **Store listings 文案 & Notes for certification**：直接复用上文英文/简体中文简介与 Docker 测试指引，点击 **Publish** 提交审核（通常 1–3 个工作日过审）。

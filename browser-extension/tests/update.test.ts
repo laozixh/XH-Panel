@@ -29,9 +29,9 @@ describe('extension update utilities', () => {
   })
 
   it('validates only trusted https GitHub download URLs', () => {
-    expect(isTrustedExtensionDownloadUrl('https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip')).toBe(true)
+    expect(isTrustedExtensionDownloadUrl('https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip')).toBe(true)
     expect(isTrustedExtensionDownloadUrl('https://objects.githubusercontent.com/assets/ext.zip')).toBe(true)
-    expect(isTrustedExtensionDownloadUrl('http://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip')).toBe(false)
+    expect(isTrustedExtensionDownloadUrl('http://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip')).toBe(false)
     expect(isTrustedExtensionDownloadUrl('https://evil.example.com/xh-panel-extension.zip')).toBe(false)
   })
 
@@ -41,11 +41,11 @@ describe('extension update utilities', () => {
         {
           tag_name: 'v2.40',
           published_at: '2026-12-08T00:00:00Z',
-          html_url: 'https://github.com/liandu2024/XH-Panel/releases/tag/v2.40',
+          html_url: 'https://github.com/laozixh/XH-Panel/releases/tag/v2.40',
           assets: [
             {
               name: 'xh-panel-extension.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/v2.40/xh-panel-extension.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/v2.40/xh-panel-extension.zip',
             },
           ],
         },
@@ -56,29 +56,29 @@ describe('extension update utilities', () => {
           assets: [
             {
               name: 'xh-panel-extension.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.7/xh-panel-extension.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.7/xh-panel-extension.zip',
             },
           ],
         },
         {
           tag_name: 'ext-v1.0.5',
           published_at: '2026-12-07T10:00:00Z',
-          html_url: 'https://github.com/liandu2024/XH-Panel/releases/tag/ext-v1.0.5',
+          html_url: 'https://github.com/laozixh/XH-Panel/releases/tag/ext-v1.0.5',
           assets: [
             {
               name: 'xh-panel-extension.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.5/xh-panel-extension.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.5/xh-panel-extension.zip',
             },
           ],
         },
         {
           tag_name: 'ext-v1.0.6',
           published_at: '2026-12-08T06:00:00Z',
-          html_url: 'https://github.com/liandu2024/XH-Panel/releases/tag/ext-v1.0.6',
+          html_url: 'https://github.com/laozixh/XH-Panel/releases/tag/ext-v1.0.6',
           assets: [
             {
               name: 'xh-panel-extension.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
             },
           ],
         },
@@ -93,8 +93,8 @@ describe('extension update utilities', () => {
       hasUpdate: true,
       tagName: 'ext-v1.0.6',
       assetName: 'xh-panel-extension.zip',
-      downloadUrl: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
-      releaseUrl: 'https://github.com/liandu2024/XH-Panel/releases/tag/ext-v1.0.6',
+      downloadUrl: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
+      releaseUrl: 'https://github.com/laozixh/XH-Panel/releases/tag/ext-v1.0.6',
       checkedAt: 1700000000000,
       source: 'github_api',
     })
@@ -106,22 +106,22 @@ describe('extension update utilities', () => {
         {
           tag_name: 'ext-v1.0.6',
           published_at: '2026-12-08T01:52:27Z',
-          html_url: 'https://github.com/liandu2024/XH-Panel/releases/tag/ext-v1.0.6',
+          html_url: 'https://github.com/laozixh/XH-Panel/releases/tag/ext-v1.0.6',
           assets: [
             {
               name: 'xh-panel-extension.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
             },
           ],
         },
         {
           tag_name: 'v2.28',
           published_at: '2026-12-06T08:12:12Z',
-          html_url: 'https://github.com/liandu2024/XH-Panel/releases/tag/v2.28',
+          html_url: 'https://github.com/laozixh/XH-Panel/releases/tag/v2.28',
           assets: [
             {
               name: 'xh-panel-extension_2.28.zip',
-              browser_download_url: 'https://github.com/liandu2024/XH-Panel/releases/download/v2.28/xh-panel-extension_2.28.zip',
+              browser_download_url: 'https://github.com/laozixh/XH-Panel/releases/download/v2.28/xh-panel-extension_2.28.zip',
             },
           ],
         },
@@ -145,8 +145,8 @@ describe('extension update utilities', () => {
           tagName: 'ext-v1.0.6',
           version: '1.0.6',
           assetName: 'xh-panel-extension.zip',
-          downloadUrl: 'https://github.com/liandu2024/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
-          releaseUrl: 'https://github.com/liandu2024/XH-Panel/releases/tag/ext-v1.0.6',
+          downloadUrl: 'https://github.com/laozixh/XH-Panel/releases/download/ext-v1.0.6/xh-panel-extension.zip',
+          releaseUrl: 'https://github.com/laozixh/XH-Panel/releases/tag/ext-v1.0.6',
           source: 'github_api',
         },
         '1.0.5',
@@ -164,7 +164,7 @@ describe('extension update utilities', () => {
           tagName: 'v2.40',
           version: '2.40',
           assetName: 'xh-panel-extension.zip',
-          downloadUrl: 'https://github.com/liandu2024/XH-Panel/releases/download/v2.40/xh-panel-extension.zip',
+          downloadUrl: 'https://github.com/laozixh/XH-Panel/releases/download/v2.40/xh-panel-extension.zip',
           source: 'github_api',
         },
         '1.0.5',
@@ -174,7 +174,7 @@ describe('extension update utilities', () => {
     expect(
       parsePanelExtensionRelease(
         {
-          downloadUrl: 'https://github.com/liandu2024/XH-Panel/releases/latest/download/xh-panel-extension.zip',
+          downloadUrl: 'https://github.com/laozixh/XH-Panel/releases/latest/download/xh-panel-extension.zip',
           source: 'fallback',
         },
         '1.0.5',

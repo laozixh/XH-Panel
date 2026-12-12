@@ -1,0 +1,20 @@
+[Unit]
+Description=XH-Panel - Modern Website Navigation & Bookmarks Panel
+Documentation=https://github.com/laozixh/XH-Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment="XH_PANEL_DATA_DIR=/opt/xh-panel"
+Environment="XH_PANEL_LOG_FILE=false"
+EnvironmentFile=-/etc/default/xh-panel
+ExecStart=/usr/local/bin/xh-panel
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+LimitNOFILE=65535
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

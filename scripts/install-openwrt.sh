@@ -1,21 +1,21 @@
 #!/bin/sh
 set -eu
 
-# AnGe-Panel OpenWrt 一键安装 / 升级 / 修改端口 / 卸载脚本
+# XH-Panel OpenWrt 一键安装 / 升级 / 修改端口 / 卸载脚本
 # 兼容 OpenWrt 21.02–24.10+ / Snapshot (opkg & apk) / ImmortalWrt / iStoreOS
 # 严格 POSIX sh，适配 BusyBox ash，默认使用内存系统日志 (logread) 避免磨损路由器 Flash
 # 用法示例:
 #   sh install-openwrt.sh
-#   sh install-openwrt.sh --port 8080 --data-dir /etc/ange-panel
+#   sh install-openwrt.sh --port 8080 --data-dir /etc/xh-panel
 #   sh install-openwrt.sh --set-port 8888
 #   sh install-openwrt.sh --upgrade
 #   sh install-openwrt.sh --uninstall
 
-REPO="${ANGE_REPO:-liandu2024/AnGe-Panel}"
+REPO="${XH_PANEL_REPO:-laozixh/XH-Panel}"
 GH_PROXY="${GH_PROXY:-}"
-BIN_PATH="/usr/bin/ange-panel"
-INIT_SCRIPT="/etc/init.d/ange-panel"
-UCI_CONFIG="/etc/config/ange-panel"
+BIN_PATH="/usr/bin/xh-panel"
+INIT_SCRIPT="/etc/init.d/xh-panel"
+UCI_CONFIG="/etc/config/xh-panel"
 
 ACTION="install"
 PORT=""
@@ -30,13 +30,13 @@ PURGE=0
 PORT_EXPLICIT=0
 DATA_DIR_EXPLICIT=0
 
-log_info() { printf '[AnGe-Panel] %s\n' "$*"; }
-log_warn() { printf '[AnGe-Panel][WARN] %s\n' "$*" >&2; }
-log_err()  { printf '[AnGe-Panel][ERROR] %s\n' "$*" >&2; }
+log_info() { printf '[XH-Panel] %s\n' "$*"; }
+log_warn() { printf '[XH-Panel][WARN] %s\n' "$*" >&2; }
+log_err()  { printf '[XH-Panel][ERROR] %s\n' "$*" >&2; }
 
 usage() {
 	cat <<'EOF'
-AnGe-Panel OpenWrt Installer & Manager (procd + UCI + LuCI)
+XH-Panel OpenWrt Installer & Manager (procd + UCI + LuCI)
 
 Usage:
   install-openwrt.sh [OPTIONS]
@@ -50,13 +50,13 @@ Actions (default: install):
 Options:
   --port <port>             Custom HTTP listen port (default: 3005)
   --host <addr>             Custom bind address (default: empty, listens on all)
-  --data-dir <dir>          Data directory (default: /etc/ange-panel)
+  --data-dir <dir>          Data directory (default: /etc/xh-panel)
   --log-file <0|1>          Write local log file (default: 0, stdout/logread only)
-  --with-luci               Force install LuCI web UI (Services -> AnGe-Panel)
+  --with-luci               Force install LuCI web UI (Services -> XH-Panel)
   --no-luci                 Skip installing LuCI web UI
   --version <ver|latest>    Release version to install (default: latest)
   --gh-proxy <url>          Optional GitHub mirror prefix (or set GH_PROXY env)
-  --local-bin <path>        Install from a local prebuilt ange-panel binary
+  --local-bin <path>        Install from a local prebuilt xh-panel binary
   --non-interactive         Disable interactive prompts
   -h, --help                Show this help
 EOF
@@ -147,7 +147,7 @@ check_flash_space() {
 	esac
 	if [ "$avail_kb" -lt 25600 ]; then
 		avail_mb="$((avail_kb / 1024))"
-		log_warn "路径 ${check_dir} 剩余空间仅约 ${avail_mb}MB，建议将 --data-dir 指向外挂 U 盘或大分区（如 /mnt/sda1/ange-panel）。"
+		log_warn "路径 ${check_dir} 剩余空间仅约 ${avail_mb}MB，建议将 --data-dir 指向外挂 U 盘或大分区（如 /mnt/sda1/xh-panel）。"
 	fi
 }
 
@@ -161,10 +161,10 @@ detect_router_ip() {
 
 load_uci_defaults() {
 	if has_cmd uci && [ -f "$UCI_CONFIG" ]; then
-		[ -n "$PORT" ]     || PORT="$(uci -q get ange-panel.main.port 2>/dev/null || true)"
-		[ -n "$HOST" ]     || HOST="$(uci -q get ange-panel.main.host 2>/dev/null || true)"
-		[ -n "$DATA_DIR" ] || DATA_DIR="$(uci -q get ange-panel.main.data_dir 2>/dev/null || true)"
-		[ -n "$LOG_FILE" ] || LOG_FILE="$(uci -q get ange-panel.main.log_file 2>/dev/null || true)"
+		[ -n "$PORT" ]     || PORT="$(uci -q get xh-panel.main.port 2>/dev/null || true)"
+		[ -n "$HOST" ]     || HOST="$(uci -q get xh-panel.main.host 2>/dev/null || true)"
+		[ -n "$DATA_DIR" ] || DATA_DIR="$(uci -q get xh-panel.main.data_dir 2>/dev/null || true)"
+		[ -n "$LOG_FILE" ] || LOG_FILE="$(uci -q get xh-panel.main.log_file 2>/dev/null || true)"
 	fi
 }
 
@@ -196,13 +196,13 @@ install_binary() {
 	arch="$(detect_arch)"
 	ver="$(resolve_version)"
 	proxy_prefix="$(normalize_proxy "$GH_PROXY")"
-	tarball="ange-panel_${ver}_linux_${arch}.tar.gz"
+	tarball="xh-panel_${ver}_linux_${arch}.tar.gz"
 	base_url="${proxy_prefix}https://github.com/${REPO}/releases/download/v${ver}"
 
-	tmp_dir="$(mktemp -d /tmp/ange-owrt.XXXXXX)"
-	trap 'rm -f "${tmp_dir}/ange-panel" "${tmp_dir}/${tarball}" "${tmp_dir}/SHA256SUMS.txt" 2>/dev/null || true; rmdir "${tmp_dir}" 2>/dev/null || true' EXIT
+	tmp_dir="$(mktemp -d /tmp/xh-owrt.XXXXXX)"
+	trap 'rm -f "${tmp_dir}/xh-panel" "${tmp_dir}/${tarball}" "${tmp_dir}/SHA256SUMS.txt" 2>/dev/null || true; rmdir "${tmp_dir}" 2>/dev/null || true' EXIT
 
-	log_info "正在下载 AnGe-Panel v${ver} (linux/${arch})..."
+	log_info "正在下载 XH-Panel v${ver} (linux/${arch})..."
 	http_download "${base_url}/${tarball}" "${tmp_dir}/${tarball}"
 
 	if http_download "${base_url}/SHA256SUMS.txt" "${tmp_dir}/SHA256SUMS.txt" 2>/dev/null; then
@@ -216,20 +216,20 @@ install_binary() {
 	fi
 
 	tar -xzf "${tmp_dir}/${tarball}" -C "$tmp_dir"
-	[ -f "${tmp_dir}/ange-panel" ] || { log_err "压缩包中未找到 ange-panel 可执行文件。"; exit 1; }
+	[ -f "${tmp_dir}/xh-panel" ] || { log_err "压缩包中未找到 xh-panel 可执行文件。"; exit 1; }
 
 	mkdir -p "$(dirname "$BIN_PATH")"
-	mv -f "${tmp_dir}/ange-panel" "${BIN_PATH}.tmp"
+	mv -f "${tmp_dir}/xh-panel" "${BIN_PATH}.tmp"
 	chmod 0755 "${BIN_PATH}.tmp"
 	mv -f "${BIN_PATH}.tmp" "$BIN_PATH"
-	log_info "已安装 AnGe-Panel v${ver} 至 ${BIN_PATH}"
+	log_info "已安装 XH-Panel v${ver} 至 ${BIN_PATH}"
 }
 
 write_uci_config() {
 	mkdir -p "$(dirname "$UCI_CONFIG")"
 	if [ ! -f "$UCI_CONFIG" ]; then
 		cat > "$UCI_CONFIG" <<EOF
-config ange_panel 'main'
+config xh_panel 'main'
 	option enabled '1'
 	option host '${HOST}'
 	option port '${PORT}'
@@ -241,16 +241,16 @@ EOF
 	fi
 
 	if has_cmd uci; then
-		uci -q get ange-panel.main >/dev/null 2>&1 || uci set ange-panel.main='ange_panel'
-		uci set ange-panel.main.enabled='1'
-		uci set ange-panel.main.host="$HOST"
-		uci set ange-panel.main.port="$PORT"
-		uci set ange-panel.main.data_dir="$DATA_DIR"
-		uci set ange-panel.main.log_file="$LOG_FILE"
-		uci commit ange-panel
+		uci -q get xh-panel.main >/dev/null 2>&1 || uci set xh-panel.main='xh_panel'
+		uci set xh-panel.main.enabled='1'
+		uci set xh-panel.main.host="$HOST"
+		uci set xh-panel.main.port="$PORT"
+		uci set xh-panel.main.data_dir="$DATA_DIR"
+		uci set xh-panel.main.log_file="$LOG_FILE"
+		uci commit xh-panel
 	else
 		cat > "$UCI_CONFIG" <<EOF
-config ange_panel 'main'
+config xh_panel 'main'
 	option enabled '1'
 	option host '${HOST}'
 	option port '${PORT}'
@@ -270,8 +270,8 @@ USE_PROCD=1
 START=99
 STOP=15
 
-PROG="/usr/bin/ange-panel"
-CONF="ange-panel"
+PROG="/usr/bin/xh-panel"
+CONF="xh-panel"
 
 is_valid_port() {
 	case "$1" in
@@ -289,21 +289,21 @@ start_service() {
 
 	config_get host main host ""
 	config_get port main port "3005"
-	config_get data_dir main data_dir "/etc/ange-panel"
+	config_get data_dir main data_dir "/etc/xh-panel"
 	config_get_bool log_file main log_file 0
 
 	if ! is_valid_port "$port"; then
-		logger -t ange-panel -p daemon.err "Invalid port configured in /etc/config/ange-panel: ${port}"
+		logger -t xh-panel -p daemon.err "Invalid port configured in /etc/config/xh-panel: ${port}"
 		return 1
 	fi
 
-	[ -n "$data_dir" ] || data_dir="/etc/ange-panel"
+	[ -n "$data_dir" ] || data_dir="/etc/xh-panel"
 	mkdir -p "$data_dir" || {
-		logger -t ange-panel -p daemon.err "Failed to create data_dir: ${data_dir}"
+		logger -t xh-panel -p daemon.err "Failed to create data_dir: ${data_dir}"
 		return 1
 	}
 
-	procd_open_instance "ange-panel"
+	procd_open_instance "xh-panel"
 	procd_set_param command "$PROG" -data-dir "$data_dir" -port "$port"
 	if [ -n "$host" ]; then
 		procd_append_param command -host "$host"
@@ -345,41 +345,41 @@ install_luci_ui() {
 
 	mkdir -p /www/luci-static/resources/view /usr/share/luci/menu.d /usr/share/rpcd/acl.d
 
-	cat > /usr/share/luci/menu.d/luci-app-ange-panel.json <<'EOF'
+	cat > /usr/share/luci/menu.d/luci-app-xh-panel.json <<'EOF'
 {
-	"admin/services/ange-panel": {
-		"title": "AnGe-Panel",
+	"admin/services/xh-panel": {
+		"title": "XH-Panel",
 		"order": 60,
 		"action": {
 			"type": "view",
-			"path": "ange-panel"
+			"path": "xh-panel"
 		},
 		"depends": {
-			"acl": [ "luci-app-ange-panel" ],
-			"uci": { "ange-panel": true }
+			"acl": [ "luci-app-xh-panel" ],
+			"uci": { "xh-panel": true }
 		}
 	}
 }
 EOF
 
-	cat > /usr/share/rpcd/acl.d/luci-app-ange-panel.json <<'EOF'
+	cat > /usr/share/rpcd/acl.d/luci-app-xh-panel.json <<'EOF'
 {
-	"luci-app-ange-panel": {
-		"description": "Grant UCI and procd service status access for AnGe-Panel",
+	"luci-app-xh-panel": {
+		"description": "Grant UCI and procd service status access for XH-Panel",
 		"read": {
 			"ubus": {
 				"service": [ "list" ]
 			},
-			"uci": [ "ange-panel" ]
+			"uci": [ "xh-panel" ]
 		},
 		"write": {
-			"uci": [ "ange-panel" ]
+			"uci": [ "xh-panel" ]
 		}
 	}
 }
 EOF
 
-	cat > /www/luci-static/resources/view/ange-panel.js <<'EOF'
+	cat > /www/luci-static/resources/view/xh-panel.js <<'EOF'
 'use strict';
 'require view';
 'require form';
@@ -395,9 +395,9 @@ var callServiceList = rpc.declare({
 });
 
 function getServiceRunning() {
-	return L.resolveDefault(callServiceList('ange-panel'), {}).then(function (res) {
+	return L.resolveDefault(callServiceList('xh-panel'), {}).then(function (res) {
 		try {
-			var instances = res['ange-panel']['instances'];
+			var instances = res['xh-panel']['instances'];
 			for (var key in instances) {
 				if (instances[key] && instances[key].running) {
 					return true;
@@ -429,7 +429,7 @@ function renderStatus(isRunning, port) {
 			'target': '_blank',
 			'rel': 'noopener noreferrer',
 			'style': 'margin-left:12px;'
-		}, _('打开 AnGe-Panel 面板'))
+		}, _('打开 XH-Panel 面板'))
 		: E('span', {});
 
 	return E('div', { 'style': 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;' }, [
@@ -441,19 +441,19 @@ function renderStatus(isRunning, port) {
 return view.extend({
 	load: function () {
 		return Promise.all([
-			uci.load('ange-panel'),
+			uci.load('xh-panel'),
 			getServiceRunning()
 		]);
 	},
 
 	render: function (data) {
 		var isRunning = data[1];
-		var currentPort = uci.get('ange-panel', 'main', 'port') || '3005';
+		var currentPort = uci.get('xh-panel', 'main', 'port') || '3005';
 		var m, s, o;
 
 		m = new form.Map(
-			'ange-panel',
-			_('AnGe-Panel'),
+			'xh-panel',
+			_('XH-Panel'),
 			_('轻量级个人网站导航与网页收藏面板。修改端口或路径后点击「保存并应用」自动重载生效。')
 		);
 
@@ -462,23 +462,23 @@ return view.extend({
 		s.render = function () {
 			poll.add(function () {
 				return Promise.all([
-					uci.load('ange-panel'),
+					uci.load('xh-panel'),
 					getServiceRunning()
 				]).then(function (res) {
-					var viewEl = document.getElementById('ange_panel_status');
+					var viewEl = document.getElementById('xh_panel_status');
 					if (viewEl) {
-						var p = uci.get('ange-panel', 'main', 'port') || '3005';
+						var p = uci.get('xh-panel', 'main', 'port') || '3005';
 						L.dom.content(viewEl, renderStatus(res[1], p));
 					}
 				});
 			});
 
 			return E('div', { 'class': 'cbi-section', 'style': 'margin-bottom:16px;' }, [
-				E('div', { 'id': 'ange_panel_status' }, renderStatus(isRunning, currentPort))
+				E('div', { 'id': 'xh_panel_status' }, renderStatus(isRunning, currentPort))
 			]);
 		};
 
-		s = m.section(form.NamedSection, 'main', 'ange_panel', _('基本设置'));
+		s = m.section(form.NamedSection, 'main', 'xh_panel', _('基本设置'));
 		s.addremove = false;
 		s.anonymous = false;
 
@@ -500,13 +500,13 @@ return view.extend({
 		o.rmempty = true;
 
 		o = s.option(form.Value, 'data_dir', _('数据目录'),
-			_('存放配置、SQLite 数据库与上传图标的路径。路由器内置闪存较小时建议指定外挂存储路径（如 /mnt/sda1/ange-panel）。'));
-		o.placeholder = '/etc/ange-panel';
-		o.default = '/etc/ange-panel';
+			_('存放配置、SQLite 数据库与上传图标的路径。路由器内置闪存较小时建议指定外挂存储路径（如 /mnt/sda1/xh-panel）。'));
+		o.placeholder = '/etc/xh-panel';
+		o.default = '/etc/xh-panel';
 		o.rmempty = false;
 
 		o = s.option(form.Flag, 'log_file', _('写入本地日志文件'),
-			_('默认关闭：日志仅输出至系统内存日志（logread -e ange-panel），可避免频繁写入损耗路由器闪存。'));
+			_('默认关闭：日志仅输出至系统内存日志（logread -e xh-panel），可避免频繁写入损耗路由器闪存。'));
 		o.rmempty = false;
 		o.default = '0';
 
@@ -520,7 +520,7 @@ EOF
 		find /tmp/luci-modulecache -type f -exec rm -f {} + 2>/dev/null || true
 	fi
 	[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload 2>/dev/null || true
-	log_info "已安装 LuCI 界面（刷新 OpenWrt 后台后位于：服务 → AnGe-Panel）。"
+	log_info "已安装 LuCI 界面（刷新 OpenWrt 后台后位于：服务 → XH-Panel）。"
 }
 
 prompt_if_interactive() {
@@ -533,7 +533,7 @@ prompt_if_interactive() {
 		[ -n "${input_port:-}" ] && PORT="$input_port"
 	fi
 	if [ "$DATA_DIR_EXPLICIT" -eq 0 ]; then
-		printf '请输入数据存储目录 [默认 %s]: ' "${DATA_DIR:-/etc/ange-panel}"
+		printf '请输入数据存储目录 [默认 %s]: ' "${DATA_DIR:-/etc/xh-panel}"
 		read -r input_dir || true
 		[ -n "${input_dir:-}" ] && DATA_DIR="$input_dir"
 	fi
@@ -568,15 +568,15 @@ fi
 case "$ACTION" in
 	uninstall)
 		load_uci_defaults
-		DATA_DIR="${DATA_DIR:-/etc/ange-panel}"
+		DATA_DIR="${DATA_DIR:-/etc/xh-panel}"
 		if [ -x "$INIT_SCRIPT" ]; then
 			"$INIT_SCRIPT" stop 2>/dev/null || true
 			"$INIT_SCRIPT" disable 2>/dev/null || true
 		fi
 		rm -f "$BIN_PATH" "$INIT_SCRIPT" \
-			/www/luci-static/resources/view/ange-panel.js \
-			/usr/share/luci/menu.d/luci-app-ange-panel.json \
-			/usr/share/rpcd/acl.d/luci-app-ange-panel.json
+			/www/luci-static/resources/view/xh-panel.js \
+			/usr/share/luci/menu.d/luci-app-xh-panel.json \
+			/usr/share/rpcd/acl.d/luci-app-xh-panel.json
 		rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*.json 2>/dev/null || true
 		[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload 2>/dev/null || true
 		if [ "$PURGE" -eq 1 ]; then
@@ -587,7 +587,7 @@ case "$ACTION" in
 		else
 			log_info "已卸载二进制与服务，保留 UCI 配置与数据目录: ${DATA_DIR}"
 		fi
-		log_info "AnGe-Panel 卸载完成。"
+		log_info "XH-Panel 卸载完成。"
 		;;
 
 	set-port)
@@ -596,7 +596,7 @@ case "$ACTION" in
 			exit 1
 		fi
 		load_uci_defaults
-		DATA_DIR="${DATA_DIR:-/etc/ange-panel}"
+		DATA_DIR="${DATA_DIR:-/etc/xh-panel}"
 		LOG_FILE="${LOG_FILE:-0}"
 		write_uci_config
 		[ -x "$INIT_SCRIPT" ] && { "$INIT_SCRIPT" stop >/dev/null 2>&1 || true; "$INIT_SCRIPT" start; }
@@ -608,7 +608,7 @@ case "$ACTION" in
 	upgrade)
 		load_uci_defaults
 		PORT="${PORT:-3005}"
-		DATA_DIR="${DATA_DIR:-/etc/ange-panel}"
+		DATA_DIR="${DATA_DIR:-/etc/xh-panel}"
 		LOG_FILE="${LOG_FILE:-0}"
 		is_valid_port "$PORT" || { log_err "当前配置端口非法: '${PORT}'"; exit 1; }
 		install_binary
@@ -618,14 +618,14 @@ case "$ACTION" in
 		"$INIT_SCRIPT" stop >/dev/null 2>&1 || true
 		"$INIT_SCRIPT" start
 		lan_ip="$(detect_router_ip)"
-		log_info "AnGe-Panel 无损升级完成（UCI 端口 ${PORT} 与数据目录 ${DATA_DIR} 均已保留）。"
+		log_info "XH-Panel 无损升级完成（UCI 端口 ${PORT} 与数据目录 ${DATA_DIR} 均已保留）。"
 		log_info "访问地址: http://${lan_ip}:${PORT}"
 		;;
 
 	install)
 		load_uci_defaults
 		PORT="${PORT:-3005}"
-		DATA_DIR="${DATA_DIR:-/etc/ange-panel}"
+		DATA_DIR="${DATA_DIR:-/etc/xh-panel}"
 		LOG_FILE="${LOG_FILE:-0}"
 		prompt_if_interactive
 		if ! is_valid_port "$PORT"; then
@@ -643,12 +643,12 @@ case "$ACTION" in
 		"$INIT_SCRIPT" start
 		lan_ip="$(detect_router_ip)"
 		log_info "=============================================="
-		log_info "AnGe-Panel OpenWrt 安装成功！"
+		log_info "XH-Panel OpenWrt 安装成功！"
 		log_info "访问地址:   http://${lan_ip}:${PORT}"
 		log_info "数据目录:   ${DATA_DIR}"
 		log_info "默认账号:   admin / admin（首次登录后请立即修改密码）"
-		log_info "修改端口:   uci set ange-panel.main.port='8080' && uci commit ange-panel && /etc/init.d/ange-panel restart"
-		log_info "查看日志:   logread -e ange-panel"
+		log_info "修改端口:   uci set xh-panel.main.port='8080' && uci commit xh-panel && /etc/init.d/xh-panel restart"
+		log_info "查看日志:   logread -e xh-panel"
 		log_info "重置密码:   ${BIN_PATH} -data-dir ${DATA_DIR} -password-reset"
 		log_info "=============================================="
 		;;

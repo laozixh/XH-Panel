@@ -1,0 +1,14 @@
+{
+	"admin/services/xh-panel": {
+		"title": "XH-Panel",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "xh-panel"
+		},
+		"depends": {
+			"acl": [ "luci-app-xh-panel" ],
+			"uci": { "xh-panel": true }
+		}
+	}
+}

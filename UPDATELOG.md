@@ -1,6 +1,14 @@
 # 更新说明
 > 老用户版本升级需要看升级说明，并且一定提前备份好重要数据。新用户可以直接使用最新版本。
 
+## v2.0.0.2
+- **构建产物统一改名**：Release 附件由 `ange-panel_*` 改为 `xh-panel_*` —— `xh-panel_<版本>_linux_<架构>.tar.gz`（amd64/arm64/armv7/386/riscv64）与 `xh-panel_<版本>_<架构>.ipk`；LuCI 包同步为 `luci-app-xh-panel_<版本>_all.ipk`。
+- **浏览器扩展包改名**：`ange-panel-extension.zip` → `xh-panel-extension.zip`；面板内下载与「检查扩展更新」优先匹配新名字，同时保留对旧命名的识别，老 Release 仍可解析。
+- **OpenWrt 包名变更**：`ange-panel` → `xh-panel`（配置 `/etc/config/xh-panel`、服务 `/etc/init.d/xh-panel`、程序 `/usr/bin/xh-panel`）。老用户需先 `opkg remove ange-panel luci-app-ange-panel` 再装新包，数据目录保持原路径即可。
+- **环境变量新增新前缀**：`XH_PANEL_PORT` / `XH_PANEL_HOST` / `XH_PANEL_DATA_DIR` / `XH_PANEL_WEB_DIR` / `XH_PANEL_LOG_FILE`，同时继续兼容旧的 `ANGE_*`，老部署无需改配置。
+- **README 重写**：补齐动态视频/动态网页背景、摸鱼模式、背景包安装与互动开关、图标候选机制、环境变量表、产物命名与 OpenWrt 升级注意事项；移除残留的上游生态表述。
+- 版本更新为 2.0.0.2。
+
 ## v2.0.0.1
 - **修复动态网页背景无法互动**：开启「允许与背景网页互动」或「摸鱼模式」后，鼠标点击与滚轮可以真正落到背景网页上了。根因是整屏滚动容器 `.sp-scroll-stage` 覆盖在背景层之上并吃掉全部指针事件，之前只把 iframe 的 `pointer-events` 设为 `auto` 并不够；现在互动态/摸鱼态下滚动容器整体让位，顶栏工具组单独保留可点，不会把人锁死在互动态里。
 - **摸鱼模式改为整页交还**：隐藏层级从「标题/内容/页脚」上移到整个滚动容器，避免容器本身继续拦截点击。

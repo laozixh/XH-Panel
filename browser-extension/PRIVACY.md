@@ -1,7 +1,7 @@
 # Privacy Policy — XH-Panel Browser Extension
 
 **Last Updated**: 2026-12-06  
-**Repository**: https://github.com/liandu2024/XH-Panel
+**Repository**: https://github.com/laozixh/XH-Panel
 
 ---
 
@@ -36,11 +36,11 @@ No data is ever routed through developer-operated servers, analytics SDKs, or ad
 
 ### 5. Data Deletion & Control
 - You can disconnect and clear all stored session data at any time inside the extension's **Settings** page, or by uninstalling the extension.
-- The extension is 100% open source and auditable at https://github.com/liandu2024/XH-Panel/tree/main/browser-extension.
+- The extension is 100% open source and auditable at https://github.com/laozixh/XH-Panel/tree/main/browser-extension.
 
 ### 6. Contact
 If you have any privacy questions or concerns, please open an issue on GitHub:  
-https://github.com/liandu2024/XH-Panel/issues
+https://github.com/laozixh/XH-Panel/issues
 
 ---
 
@@ -75,8 +75,8 @@ https://github.com/liandu2024/XH-Panel/issues
 
 ### 5. 数据删除与控制
 - 您可随时在扩展「设置」中断开或切换连接以清除会话数据，卸载扩展后浏览器将自动清除全部本地存储；
-- 扩展源码完全开源透明：https://github.com/liandu2024/XH-Panel/tree/main/browser-extension。
+- 扩展源码完全开源透明：https://github.com/laozixh/XH-Panel/tree/main/browser-extension。
 
 ### 6. 联系方式
 如有隐私相关问题，请在 GitHub 提交 Issue：  
-https://github.com/liandu2024/XH-Panel/issues
+https://github.com/laozixh/XH-Panel/issues

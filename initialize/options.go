@@ -44,9 +44,9 @@ func ParseRuntimeFlags(fs *flag.FlagSet, args []string) (RuntimeOptions, error) 
 	fs.BoolVar(&opts.GenConfig, "config", false, "Generate configuration file (conf/conf.ini) and exit")
 	fs.BoolVar(&opts.ResetPassword, "password-reset", false, "Reset the password of the first admin user and exit")
 	fs.BoolVar(&opts.ShowVersion, "version", false, "Print version information and exit")
-	fs.StringVar(&opts.Port, "port", "", "Custom HTTP listen port (1-65535), overrides ANGE_PORT and conf.ini")
-	fs.StringVar(&opts.Host, "host", "", "Custom HTTP bind host (e.g. 0.0.0.0, 127.0.0.1, 192.168.1.1), overrides ANGE_HOST and conf.ini")
-	fs.StringVar(&opts.DataDir, "data-dir", "", "Data directory storing conf/, database/, uploads/, runtime/ (overrides ANGE_DATA_DIR)")
+	fs.StringVar(&opts.Port, "port", "", "Custom HTTP listen port (1-65535), overrides XH_PANEL_PORT / ANGE_PORT and conf.ini")
+	fs.StringVar(&opts.Host, "host", "", "Custom HTTP bind host (e.g. 0.0.0.0, 127.0.0.1, 192.168.1.1), overrides XH_PANEL_HOST / ANGE_HOST and conf.ini")
+	fs.StringVar(&opts.DataDir, "data-dir", "", "Data directory storing conf/, database/, uploads/, runtime/ (overrides XH_PANEL_DATA_DIR / ANGE_DATA_DIR)")
 	fs.StringVar(&opts.WebDir, "web-dir", "", "Optional external frontend directory overriding embedded web assets")
 	fs.BoolVar(&opts.LogFile, "log-file", true, "Write rotating log file under runtime/runlog (set false for stdout-only journald/OpenWrt logread)")
 
@@ -103,12 +103,21 @@ func ResolveEffectiveListenAddr() (addr string, host string, port int, err error
 	}
 	return ResolveListenAddr(
 		global.ListenHost,
-		os.Getenv("ANGE_HOST"),
+		envCompat("HOST"),
 		cfgHost,
 		global.ListenPort,
-		os.Getenv("ANGE_PORT"),
+		envCompat("PORT"),
 		cfgPort,
 	)
+}
+
+// envCompat 读取环境变量：优先新前缀 XH_PANEL_，同时兼容历史 ANGE_ 前缀，
+// 保证老部署（docker-compose / systemd / OpenWrt 配置）不改一行也能继续工作。
+func envCompat(name string) string {
+	if v, ok := os.LookupEnv("XH_PANEL_" + name); ok {
+		return v
+	}
+	return os.Getenv("ANGE_" + name)
 }
 
 func dirHasFile(dir, rel string) bool {
@@ -143,7 +152,7 @@ func ApplyRuntimeOptions(opts RuntimeOptions) error {
 	// 日志写入策略：显式 -log-file > ANGE_LOG_FILE > 默认 true
 	if opts.LogFileSet {
 		global.LogToFile = opts.LogFile
-	} else if envLog, ok := os.LookupEnv("ANGE_LOG_FILE"); ok && strings.TrimSpace(envLog) != "" {
+	} else if envLog := envCompat("LOG_FILE"); strings.TrimSpace(envLog) != "" {
 		global.LogToFile = parseBoolEnv(envLog, true)
 	} else {
 		global.LogToFile = true
@@ -167,7 +176,7 @@ func ApplyRuntimeOptions(opts RuntimeOptions) error {
 	// 决定外部前端目录（显式 -web-dir / ANGE_WEB_DIR > origCwd/web > execDir/web；若均不存在则置空走内置 embed.FS）
 	rawWebDir := strings.TrimSpace(opts.WebDir)
 	if rawWebDir == "" {
-		rawWebDir = strings.TrimSpace(os.Getenv("ANGE_WEB_DIR"))
+		rawWebDir = strings.TrimSpace(envCompat("WEB_DIR"))
 	}
 	if rawWebDir != "" {
 		if absWeb, absErr := filepath.Abs(rawWebDir); absErr == nil {
@@ -187,7 +196,7 @@ func ApplyRuntimeOptions(opts RuntimeOptions) error {
 	// （Docker 容器内由 entrypoint.sh 通过 ANGE_DATA_DIR 建立 /app/* -> /data/* 软链，保持 CWD=/app 不变）
 	rawDataDir := strings.TrimSpace(opts.DataDir)
 	if rawDataDir == "" && global.ISDOCKER == "" {
-		rawDataDir = strings.TrimSpace(os.Getenv("ANGE_DATA_DIR"))
+		rawDataDir = strings.TrimSpace(envCompat("DATA_DIR"))
 	}
 
 	// 在切换工作目录前先探测外部 seed 目录位置

@@ -4,8 +4,8 @@ USE_PROCD=1
 START=99
 STOP=15
 
-PROG="/usr/bin/ange-panel"
-CONF="ange-panel"
+PROG="/usr/bin/xh-panel"
+CONF="xh-panel"
 
 is_valid_port() {
 	case "$1" in
@@ -23,21 +23,21 @@ start_service() {
 
 	config_get host main host ""
 	config_get port main port "3005"
-	config_get data_dir main data_dir "/etc/ange-panel"
+	config_get data_dir main data_dir "/etc/xh-panel"
 	config_get_bool log_file main log_file 0
 
 	if ! is_valid_port "$port"; then
-		logger -t ange-panel -p daemon.err "Invalid port configured in /etc/config/ange-panel: ${port}"
+		logger -t xh-panel -p daemon.err "Invalid port configured in /etc/config/xh-panel: ${port}"
 		return 1
 	fi
 
-	[ -n "$data_dir" ] || data_dir="/etc/ange-panel"
+	[ -n "$data_dir" ] || data_dir="/etc/xh-panel"
 	mkdir -p "$data_dir" || {
-		logger -t ange-panel -p daemon.err "Failed to create data_dir: ${data_dir}"
+		logger -t xh-panel -p daemon.err "Failed to create data_dir: ${data_dir}"
 		return 1
 	}
 
-	procd_open_instance "ange-panel"
+	procd_open_instance "xh-panel"
 	procd_set_param command "$PROG" -data-dir "$data_dir" -port "$port"
 	if [ -n "$host" ]; then
 		procd_append_param command -host "$host"

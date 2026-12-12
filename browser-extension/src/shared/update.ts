@@ -1,6 +1,6 @@
 import type { ExtensionUpdateInfo } from './types'
 
-export const EXTENSION_REPO = 'liandu2024/XH-Panel'
+export const EXTENSION_REPO = 'laozixh/XH-Panel'
 export const GITHUB_EXTENSION_RELEASES_API = `https://api.github.com/repos/${EXTENSION_REPO}/releases?per_page=100`
 export const GITHUB_EXTENSION_RELEASES_PAGE = `https://github.com/${EXTENSION_REPO}/releases`
 
