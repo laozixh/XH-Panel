@@ -381,7 +381,7 @@ sh /tmp/install-openwrt.sh --upgrade
 
 ## ❤️ 致谢
 
-- 本项目基于 [Sun-Panel v1.3.0 开源版](https://github.com/hslr-s/sun-panel) 二次开发，感谢原作者的辛勤付出！
+- 本项目基于 [Sun-Panel v1.3.0 开源版](https://github.com/hslr-s/sun-panel),[AnGe-Panel v2.5.2](https://github.com/liandu2024/AnGe-Panel)二次开发，感谢原作者的辛勤付出！
 - 在线图标检索生态接入 [igoutu.cn](https://igoutu.cn/icons) 与 [Iconify](https://iconify.design/)。
 
 ---
