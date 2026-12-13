@@ -62,3 +62,6 @@ public/*.zip
 
 # local build output
 .build/
+# local generated packages and WorkBuddy notes
+/output/
+.workbuddy/

@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星辰人像 3.1 · 星河自动识别版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:dark;--accent:#a8d7ff}
+html,body{width:100%;height:100%;overflow:hidden;background:#01030b;color:#e5efff;font-family:'Microsoft YaHei',sans-serif}
+body{user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+canvas.layer{position:fixed;inset:0;width:100%;height:100%;display:block}
+#sky{z-index:1;pointer-events:none}
+#portrait{z-index:2;touch-action:none;cursor:crosshair}
+#fx{z-index:3;pointer-events:none}
+#welcome{position:fixed;z-index:5;left:50%;top:48%;transform:translate(-50%,-50%);width:min(94%,650px);text-align:center}
+.logo{font-size:84px;color:#d7edff;text-shadow:0 0 24px #7ecbff,0 0 65px #957aff;animation:breathe 3.5s infinite ease-in-out}
+@keyframes breathe{50%{transform:scale(1.13);opacity:.55}}
+h1{font-size:clamp(34px,7vw,67px);font-weight:300;letter-spacing:10px;padding-left:10px;background:linear-gradient(110deg,#fff,#83d8ff,#d8b1ff,#fff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.en{font-size:11px;color:#a2bbdf;letter-spacing:5px;margin:18px 0}
+.desc{line-height:2.2;letter-spacing:2px;font-size:14px;color:#c2d4ed;margin:30px 0}
+.hint{margin-top:23px;font-size:12px;color:#8da2c6;letter-spacing:1px}
+button,.btn,select,input[type=text]{font:inherit;color:#e0eeff;background:#162b4e99;border:1px solid #b7d9ff44;border-radius:12px;padding:10px;outline:none}
+button,.btn,select{cursor:pointer;transition:background .2s,border-color .2s}
+button:hover,.btn:hover,select:hover{background:#345594aa;border-color:#aed5ff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #90cfff}
+.btn{display:inline-block;text-align:center}
+.upload{padding:17px 42px;border-radius:50px;letter-spacing:4px;background:linear-gradient(110deg,#3167b766,#8855cc66);border-color:#9bd9ff99;box-shadow:0 0 40px #659cff33}
+#toggle{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:30;width:48px;height:48px;padding:0;border-radius:50%;font-size:23px;background:linear-gradient(140deg,#264774cc,#321c51cc);backdrop-filter:blur(18px);box-shadow:0 0 24px #709cff33;opacity:.65;touch-action:none;cursor:grab}
+#toggle:hover,#toggle.active{opacity:1}
+#menu{position:fixed;z-index:29;right:16px;top:75px;width:min(325px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;padding:17px;border:1px solid #c1ddff38;border-radius:23px;background:linear-gradient(145deg,#0b1937f5,#170e30f5);backdrop-filter:blur(24px);box-shadow:0 18px 70px #0009;scrollbar-width:thin;font-size:13px}
+.title{font-size:16px;letter-spacing:3px;color:#d5eaff;margin-bottom:15px}
+.version{font-size:10px;letter-spacing:1px;color:#a495d8;margin:6px 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid>*{font-size:12px;min-width:0;text-align:center}
+details{border-top:1px solid #b9daff25;margin-top:13px;padding-top:12px}
+summary{cursor:pointer;color:#bfdbff;font-size:14px;letter-spacing:1px;padding:4px 0 9px}
+.item{margin:10px 0 15px}
+.item>label,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#bfd6f4;font-size:12px;margin-bottom:7px}
+.item span{color:#9de6ed}
+select,input[type=range],input[type=text]{width:100%;min-width:0}
+select{font-size:13px}
+option{background:#101d38}
+input[type=range],input[type=checkbox]{accent-color:#a0bfff;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px}
+input[type=color]{width:55px;height:28px;border:none;background:none;cursor:pointer}
+input[type=text]{user-select:text;font-size:13px}
+.small{font-size:11px;color:#8fa7cc;line-height:1.9;margin-top:10px;overflow-wrap:anywhere}
+#saveInfo{color:#8edbc4}
+.danger{color:#ffc1d2;border-color:#ff91ae55;background:#65264044}
+#status{position:fixed;z-index:15;left:50%;bottom:32px;transform:translateX(-50%);width:95%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font-size:13px;letter-spacing:1px;text-shadow:0 0 12px #6abaff}
+#status.show{opacity:1}
+#music{width:100%;height:35px;margin-top:12px}
+#record.recording{background:#97224d99;border-color:#ff8caf;color:white}
+@media(max-width:650px){#toggle{width:44px;height:44px;right:10px;top:max(10px,env(safe-area-inset-top))}#menu{right:10px;top:64px;padding:15px;max-height:calc(100dvh - 76px)}.desc{font-size:13px}.en{letter-spacing:3px}#status{font-size:11px}}
+/* 星辰人像 3.1 本地目录读取 */
+.localEntry{
+ padding:12px 20px;
+ border-radius:30px;
+ font-size:13px;
+ letter-spacing:1px;
+ color:#d9edff;
+ border:1px solid #9bd9ff55;
+ background:linear-gradient(120deg,
+ #22558b55,#693d9955);
+ backdrop-filter:blur(16px);
+ box-shadow:0 0 25px #689cff22;
+ transition:all .3s;
+}
+.localEntry:hover{
+ transform:translateY(-3px);
+ border-color:#b5eaff;
+ box-shadow:0 0 30px #739cff55;
+}
+.localPanel{
+ margin-top:14px;
+ padding:12px;
+ border-radius:14px;
+ font-size:11px;
+ line-height:2;
+ color:#a9c8ed;
+ border:1px solid #a8d7ff25;
+ background:#020b1e88;
+ overflow-wrap:anywhere;
+}
+#localState{
+ color:#9bead1;
+ font-size:12px;
+ margin-bottom:4px;
+}
+#localPath{color:#b6cefa}
+#localCount{color:#d3baff}
+#localTime{color:#8fa7cc}
+#restoreLocal{margin-top:8px}
+
+</style>
+</head>
+<body>
+<canvas class="layer" id="sky"></canvas>
+<canvas class="layer" id="portrait"></canvas>
+<canvas class="layer" id="fx"></canvas>
+<div id="welcome">
+ <div class="logo">✧</div>
+ <h1>星辰人像</h1>
+ <div class="en">STELLAR PORTRAIT · 3.1</div>
+ <div class="desc">穿越亿万星河，只为遇见你<br>让每一颗星辰，汇聚成你的模样</div>
+<label class="btn upload" for="file">✦ 上传照片</label>
+
+<div style="margin-top:18px;display:flex;
+justify-content:center;gap:12px;flex-wrap:wrap">
+
+ <button id="homeLocal" class="localEntry">
+  📁 读取本地目录
+ </button>
+
+ <button id="homeFixed" class="localEntry">
+  ✧ 读取同目录照片
+ </button>
+
+ <button id="homePanel" class="localEntry">
+  🌌 读取面板背景壁纸
+ </button>
+
+</div>
+
+<div class="hint">
+ 星河典藏版 3.1 · 自动识别照片 · 本地处理
+</div>
+
+</div>
+<input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<input hidden id="audioFile" type="file" accept="audio/*">
+<input hidden id="configFile" type="file" accept=".json,application/json">
+<button id="toggle" aria-label="星河控制中心" aria-expanded="false">☰</button>
+<section id="menu" hidden>
+ <div class="title">✦ 星河控制中心</div>
+ <div class="version">STELLAR PORTRAIT 3.1 · 典藏版</div>
+ <div class="grid">
+  <label class="btn" for="file">添加照片</label>
+  <button id="replay">重新汇聚</button>
+  <button id="scatter">粒子打散</button>
+  <button id="random">随机特效</button>
+  <button id="full">进入全屏</button>
+  <button id="hide">沉浸观看</button>
+ </div>
+ <details open>
+  <summary>🌌 动画特效</summary>
+  <div id="motionControls"></div>
+  <label class="row">自动循环动画<input id="auto" type="checkbox"></label>
+ </details>
+ <details>
+  <summary>💎 粒子与人像</summary>
+  <div id="imageControls"></div>
+  <div class="grid"><button id="pure">纯粒子模式</button><button id="hd">高清人像</button></div>
+ </details>
+ <details>
+  <summary>🌠 星空与流星</summary>
+  <div class="row">星空背景颜色<input id="background" type="color" value="#020615"></div>
+  <div id="skyControls"></div>
+  <label class="row">启用流星<input id="meteor" type="checkbox" checked></label>
+ </details>
+ <details>
+  <summary>💗 浪漫文字与音乐</summary>
+  <div class="item"><label>自定义文字</label><input id="caption" type="text" maxlength="100" placeholder="例如：漫天星河，皆是你"></div>
+  <div class="row">文字颜色<input id="textColor" type="color" value="#e3efff"></div>
+  <div id="textControls"></div>
+  <label class="btn" for="audioFile">♫ 选择本地音乐</label>
+  <audio id="music" controls loop></audio>
+  <div class="small">音乐由浏览器本地播放，刷新后需重新选择。</div>
+ </details>
+ <details>
+ <details open>
+ <summary>📁 本地目录自动读取</summary>
+
+ <div class="grid">
+  <button id="pickLocal">选择本地目录</button>
+  <button id="refreshLocal">立即刷新</button>
+  <button id="fixedLocal">读取同目录</button>
+  <button id="stopLocal" class="danger">停止监测</button>
+ </div>
+
+ <div class="item">
+  <label>读取模式</label>
+  <select id="localMode">
+   <option value="panel">面板背景壁纸（自动）</option>
+   <option value="folder">自动识别整个目录</option>
+   <option value="latest">只显示最新照片</option>
+   <option value="fixed">固定同目录文件名</option>
+  </select>
+ </div>
+
+ <div class="item">
+  <label>同目录图片文件名</label>
+  <input type="text" id="localFilename"
+   value="photo.jpg" maxlength="120"
+   placeholder="例如：photo.jpg">
+ </div>
+
+ <div class="item">
+  <label>
+   自动检测间隔
+   <span id="localIntervalVal">3秒</span>
+  </label>
+  <input type="range" id="localInterval"
+   min="2" max="60" step="1" value="3">
+ </div>
+
+ <label class="row">
+  自动检测图片变化
+  <input type="checkbox" id="localWatch" checked>
+ </label>
+
+ <label class="row">
+  更新后重新播放汇聚
+  <input type="checkbox" id="localReplay" checked>
+ </label>
+
+ <label class="row">
+  下次打开自动尝试恢复
+  <input type="checkbox" id="localRemember" checked>
+ </label>
+
+ <button id="restoreLocal" style="width:100%">
+  🔓 恢复目录授权
+ </button>
+
+ <div class="localPanel">
+  <div id="localState">● 尚未连接本地目录</div>
+  <div id="localPath">目录：未选择</div>
+  <div id="localCount">图片：0 张</div>
+  <div id="localTime">等待首次检测</div>
+ </div>
+
+ <div class="small">
+  支持 JPG、JPEG、PNG、WebP。<br>
+  目录模式需首次授权，不会修改原始照片。<br>
+  内置壁纸自动读取面板「背景壁纸」上传目录。<br>
+  固定模式默认读取 photo.jpg。<br>
+  目录同步将替换当前应用相册，请先备份需要保留的照片。
+ </div>
+</details>
+
+  <summary>🖼 照片管理与轮播</summary>
+  <div class="item"><label>当前照片</label><select id="album"></select></div>
+  <div class="grid">
+   <button id="prev">上一张</button><button id="next">下一张</button>
+   <label class="btn" for="file">添加照片</label><button class="danger" id="remove">删除当前</button>
+  </div>
+  <div id="albumControls"></div>
+  <label class="row">自动轮播照片<input id="slide" type="checkbox"></label>
+  <div class="small" id="albumInfo"></div>
+ </details>
+ <details>
+  <summary>📷 导出与录制</summary>
+  <div class="grid">
+   <button id="png">导出高清 PNG</button><button id="record">开始录制</button>
+   <button id="exportConfig">导出配置</button><label class="btn" for="configFile">导入配置</label>
+  </div>
+  <div class="small">PNG 包含星空、人像和文字，不包含菜单。视频最长录制 60 秒，不含音乐。</div>
+ </details>
+ <details>
+  <summary>💾 本地存档</summary>
+  <label class="row">自动保存照片与设置<input id="saveSwitch" type="checkbox" checked></label>
+  <div class="grid"><button id="saveNow">立即保存</button><button id="clearSave" class="danger">清除存档</button></div>
+  <div id="saveInfo" class="small">准备本地数据库</div>
+ </details>
+ <details>
+  <summary>⚙ 性能与其他</summary>
+  <label class="row">智能性能保护<input id="protect" type="checkbox" checked></label>
+  <div class="grid"><button id="reset">恢复默认</button><button id="resetZoom">重置缩放</button></div>
+  <div class="small">点击画面打散，滑动扰动粒子，双指缩放。长按画面恢复隐藏菜单。<br>快捷键：空格打散、R 汇聚、A 自动、H 隐藏、F 全屏。</div>
+ </details>
+ <div class="small" id="info">等待照片</div>
+</section>
+<div id="status" role="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const PI=Math.PI,T=PI*2,R=Math.random,S=Math.sin,C=Math.cos;
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+const smooth=n=>{n=clamp(n);return n*n*(3-2*n)};
+const mix=(a,b,t)=>a+(b-a)*t;
+const canvas=$('portrait'),ctx=canvas.getContext('2d');
+const sky=$('sky').getContext('2d'),fx=$('fx').getContext('2d');
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
+const limits=mobile?[18000,40000,65000,90000]:[60000,140000,210000,280000];
+const assemblies=['星河归位','银河旋涡','星雨降临','双翼合拢','时空穿梭','浪潮唤醒','星光扫描','心形绽放','花瓣飞舞','星环降临','星蝶归来','星空瀑布','双螺旋星河','流光绘影','凤凰涅槃','星门开启','极光降临','玫瑰绽放','月光凝聚','宇宙诞生'];
+const effects=['超新星爆炸','黑洞吞噬','银河风暴','微风吹散','星空重力','水波涟漪','烟花绽放','心形星云','龙卷星尘','量子闪现','蝴蝶飞散','梦幻泡泡','星系坍缩','萤火漫舞','花海绽放','时空裂隙','极光消散','玫瑰飘零','星尘破碎','宇宙大爆炸'];
+const fields=[];
+function selectBox(root,id,title,names,def=0,random=false){
+ const box=document.createElement('div');box.className='item';
+ box.innerHTML=`<label for="${id}">${title}</label><select id="${id}"></select>`;
+ $(root).append(box);const e=$(id);
+ names.forEach((name,i)=>e.add(new Option((random?String(i+1).padStart(2,'0')+' · ':'')+name,i)));
+ if(random)e.add(new Option('✦ 随机切换',-1));e.value=String(def);fields.push(id);
+}
+function range(root,id,title,min,max,step,value,unit='%'){
+ const box=document.createElement('div');box.className='item';
+ box.innerHTML=`<label for="${id}">${title}<span id="${id}Val"></span></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`;
+ $(root).append(box);$(id).dataset.unit=unit;fields.push(id);
+}
+selectBox('motionControls','assembly','汇聚动画',assemblies,1,true);
+selectBox('motionControls','effect','打散动画',effects,1,true);
+range('motionControls','speed','动画速度',.4,2.5,.1,1,'×');
+range('motionControls','stay','打散停留时间',1,20,1,5,'秒');
+range('motionControls','pause','完整人像停留',2,30,1,5,'秒');
+selectBox('imageControls','quality','粒子精细度',limits.map((x,i)=>['流畅','高清','超清','极致'][i]+' · '+x/10000+'万'),1);
+selectBox('imageControls','fit','照片显示方式',['完整显示','等比例铺满']);
+selectBox('imageControls','shape','粒子形状',['柔光星点','高清微粒','钻石晶体','十字星芒','细腻星尘']);
+range('imageControls','clarity','原图融合度',0,100,1,42);
+range('imageControls','opacity','粒子透明度',0,100,1,92);
+range('imageControls','size','粒子尺寸',35,200,1,100);
+range('imageControls','glow','星芒发光强度',0,200,5,75);
+range('imageControls','brightness','照片亮度',30,200,1,100);
+range('imageControls','contrast','照片对比度',20,200,1,100);
+range('imageControls','saturation','照片饱和度',0,250,1,105);
+range('imageControls','zoom','照片缩放',50,300,1,100);
+range('skyControls','light','星空亮度',0,180,5,100);
+range('skyControls','meteorCount','流星数量',0,20,1,4,'');
+range('skyControls','meteorSpeed','流星速度',20,300,5,100);
+range('textControls','textSize','文字大小',12,64,1,24,'px');
+range('textControls','textY','文字垂直位置',5,97,1,88);
+range('albumControls','interval','轮播间隔',8,120,1,20,'秒');
+fields.push('auto','slide','meteor','protect','background','caption','textColor');
+const N=id=>Number($(id).value),B=id=>$(id).checked;
+function labels(){for(const id of fields){const e=$(id);if(e.type==='range')$(id+'Val').textContent=e.value+e.dataset.unit}}
+function settings(){const s={};for(const id of fields){const e=$(id);s[id]=e.type==='checkbox'?e.checked:e.value}return s}
+const defaults=settings();
+function apply(s){
+ if(!s||typeof s!=='object')return;
+ for(const id of fields){if(!Object.prototype.hasOwnProperty.call(s,id))continue;
+  const e=$(id),v=s[id];
+  if(e.type==='checkbox'){if(typeof v==='boolean')e.checked=v}
+  else if(e.tagName==='SELECT'){if(Array.from(e.options).some(o=>o.value===String(v)))e.value=String(v)}
+  else if(e.type==='range'){if(Number.isFinite(Number(v)))e.value=String(v)}
+  else if(e.type==='color'){if(/^#[0-9a-f]{6}$/i.test(String(v)))e.value=String(v)}
+  else if(typeof v==='string')e.value=v.slice(0,100);
+ }labels();dirty=true;
+}
+let toastTimer;
+function toast(text,time=2600){clearTimeout(toastTimer);$('status').textContent=text;$('status').classList.add('show');toastTimer=setTimeout(()=>$('status').classList.remove('show'),time)}
+function saveInfo(text,bad=false){$('saveInfo').textContent=text;$('saveInfo').style.color=bad?'#ffafc3':'#8edbc4'}
+let W=1,H=1,D=1,M=1,L=1;
+let image=null,rect=null,particles=[],groups=[],stars=[],meteors=[],rings=[];
+let state='idle',clock=0,hold=0,rest=0,slideClock=0,assembly=1,effect=1;
+let cx=0,cy=0,photoAlpha=0,startAlpha=0,dirty=true;
+let loadScale=1,targetScale=1,low=0,high=0;
+let wind=null,mouseX=0,mouseY=0,parX=0,parY=0;
+let rebuilding,resizeTimer,token=0,loading=false;
+let clusters=[];
+const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+function resize(){
+ const oldW=W,oldH=H;W=innerWidth;H=innerHeight;M=Math.min(W,H);L=Math.hypot(W,H);
+ D=Math.min(devicePixelRatio||1,mobile?1.5:2,Math.sqrt(6000000/(W*H)));
+ for(const c of [ctx,sky,fx]){c.canvas.width=Math.round(W*D);c.canvas.height=Math.round(H*D);c.setTransform(D,0,0,D,0,0)}
+ cx=cx?cx*W/oldW:W/2;cy=cy?cy*H/oldH:H/2;
+ stars=Array.from({length:Math.min(1600,Math.floor(W*H/850)+150)},()=>({x:R()*W,y:R()*H,z:R()**2,a:R()*T,v:.4+R()*1.8}));
+ meteors=[];rings=[];dirty=true;
+ if(image)build(true,oldW,oldH);
+ positionMenu();
+}
+function drawSky(t,dt){
+ sky.globalAlpha=1;sky.fillStyle=$('background').value;sky.fillRect(0,0,W,H);
+ const haze=(x,y,r,color)=>{const g=sky.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');sky.fillStyle=g;sky.fillRect(0,0,W,H)};
+ haze(W*(.23+.07*S(t*.08)),H*.29,L*.53,'#2456b84a');haze(W*.78,H*(.72+.08*C(t*.08)),L*.52,'#7434ac42');
+ const light=N('light')/100;parX+=(mouseX-parX)*.06;parY+=(mouseY-parY)*.06;
+ for(const s of stars){s.x=(s.x+dt*(1+s.z*5))%W;s.y=(s.y+dt*(.3+s.z))%H;
+  const a=.58+.42*S(s.a+t*s.v),r=.45+s.z*1.65,x=s.x+parX*s.z*15,y=s.y+parY*s.z*15;
+  sky.globalAlpha=clamp(a*light);sky.fillStyle=s.z>.6?'#c9ddff':'#b5b9e7';sky.fillRect(x,y,r,r);
+  if(s.z>.85&&a>.8){sky.globalAlpha*=.5;sky.fillRect(x-4,y,9,.7);sky.fillRect(x,y-4,.7,9)}
+ }
+ sky.globalAlpha=1;
+ if(!B('meteor'))meteors=[];
+ const count=N('meteorCount');
+ if(B('meteor')&&meteors.length<count&&R()<dt*count*.19)meteors.push({x:W*(.2+R()),y:R()*H*.5,l:65+R()*150,v:350+R()*400,age:0});
+ for(let i=meteors.length-1;i>=0;i--){const m=meteors[i],d=dt*m.v*N('meteorSpeed')/100;m.x-=d;m.y+=d*.52;m.age+=dt;
+  if(m.x<-m.l||m.y>H+m.l||m.age>5||i>=count){meteors.splice(i,1);continue}
+  const g=sky.createLinearGradient(m.x,m.y,m.x+m.l,m.y-m.l*.52);g.addColorStop(0,'#eafaff');g.addColorStop(.25,'#91cfffaa');g.addColorStop(1,'#87aaff00');
+  sky.globalAlpha=clamp(m.age*5*light);sky.strokeStyle=g;sky.lineWidth=1.5;sky.beginPath();sky.moveTo(m.x,m.y);sky.lineTo(m.x+m.l,m.y-m.l*.52);sky.stroke();
+ }sky.globalAlpha=1;
+}
+function filter(){return `brightness(${N('brightness')}%) contrast(${N('contrast')}%) saturate(${N('saturation')}%)`}
+function build(preserve=false,oldW=W,oldH=H){
+ if(!image)return;
+ const prev=particles,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+ const z=(N('fit')?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih))*N('zoom')/100;
+ const w=iw*z,h=ih*z,ox=(W-w)/2,oy=(H-h)/2;rect={x:ox,y:oy,w,h};
+ const vw=Math.min(w,W),vh=Math.min(h,H),left=Math.max(0,ox),top=Math.max(0,oy);
+ const shape=N('shape'),cap=(mobile?[55000,90000,45000,45000,90000]:[160000,280000,120000,130000,280000])[shape];
+ const count=Math.min(limits[N('quality')],cap),gap=Math.max(1.15,Math.sqrt(vw*vh/count));
+ const cols=Math.max(1,Math.floor(vw/gap)),rows=Math.max(1,Math.floor(vh/gap)),dx=vw/cols,dy=vh/rows;
+ const sample=makeCanvas(cols,rows),c=sample.getContext('2d',{willReadFrequently:true});c.imageSmoothingQuality='high';c.filter=filter();
+ c.drawImage(image,(left-ox)/z,(top-oy)/z,vw/z,vh/z,0,0,cols,rows);
+ const data=c.getImageData(0,0,cols,rows).data,map=new Map();particles=[];
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const n=(j*cols+i)*4;if(data[n+3]<25)continue;
+  const lum=.3*data[n]+.59*data[n+1]+.11*data[n+2];
+  const color=((data[n]>>4)<<8)|((data[n+1]>>4)<<4)|(data[n+2]>>4);
+  const tx=left+(i+.5)*dx,ty=top+(j+.5)*dy;
+  const old=preserve&&prev.length?prev[Math.min(prev.length-1,Math.floor((j*cols+i)*prev.length/(rows*cols)))]:null;
+  const u=old?old.u:R(),v=old?old.v:R(),a=old?old.a:R()*T;
+  const p={tx,ty,x:tx,y:ty,sx:tx,sy:ty,a,u,v,k:old?old.k:R(),g:Math.floor(u*9),r:gap*(.68+lum/800+v*.1),lum};
+  if(old&&state!=='portrait'){
+   p.x=old.x*W/oldW;p.y=old.y*H/oldH;p.sx=old.sx*W/oldW;p.sy=old.sy*H/oldH;
+  }
+  particles.push(p);if(!map.has(color))map.set(color,[]);map.get(color).push(p);
+ }
+ groups=Array.from(map,([color,list])=>({color:'#'+color.toString(16).padStart(3,'0'),list}));
+ dirty=true;
+ if(!preserve){loadScale=targetScale=1;begin(false)}
+ if(!particles.length){state='portrait';photoAlpha=1;toast('未检测到有效粒子，已显示原图')}
+}
+function choose(id){const n=N(id);return n<0?Math.floor(R()*20):n}
+function heartX(a){return 16*S(a)**3}
+function heartY(a){return -(13*C(a)-5*C(2*a)-2*C(3*a)-C(4*a))}
+function butterfly(a){return Math.exp(C(a))-2*C(4*a)+S(a/12)**5}
+function begin(returning=false){
+ if(!particles.length)return;assembly=choose('assembly');clock=hold=rest=0;
+ startAlpha=returning?photoAlpha:0;photoAlpha=startAlpha;state=returning?'return':'assemble';
+ for(const p of particles){
+  if(returning){p.sx=p.x;p.sy=p.y;continue}
+  const a=p.a,u=p.u,v=p.v,r=L*(.28+.68*u),b=butterfly(a),side=p.g%2?1:-1;
+  let x=W/2,y=H/2;
+  switch(assembly){
+   case 0:x+=C(a)*r;y+=S(a)*r;break;
+   case 1:x+=C(a)*r;y+=S(a)*r*.7;break;
+   case 2:x=p.tx+(v-.5)*150;y=-H*u;break;
+   case 3:x=side<0?-W*u:W+W*u;y=p.ty;break;
+   case 4:x+=(p.tx-W/2)*.02;y+=(p.ty-H/2)*.02;break;
+   case 5:x=p.tx;y=H+H*u;break;
+   case 6:x=-W*u;y=p.ty+(v-.5)*50;break;
+   case 7:x+=heartX(a)*M*.02*Math.sqrt(u);y+=heartY(a)*M*.02*Math.sqrt(u);break;
+   case 8:{const k=M*(.1+.5*Math.abs(C(3*a)))*u;x+=C(a)*k;y+=S(a)*k;break}
+   case 9:x+=C(a)*M*(.2+p.g*.05);y+=S(a)*M*(.1+p.g*.025);break;
+   case 10:x+=S(a)*b*M*.12*u;y-=C(a)*b*M*.12*u;break;
+   case 11:x=W*(.35+.3*v);y=-H*(.1+u);break;
+   case 12:x+=side*C(u*T*3)*M*.35;y=H*u;break;
+   case 13:x=W*u;y=H*(.5+.3*S(u*T));break;
+   case 14:x+=side*M*(.1+.5*u);y+=M*(.38-.45*u+.2*S(a));break;
+   case 15:x+=C(a)*M*.47;y+=S(a)*M*.47;break;
+   case 16:x=W*u;y=H*(.18+.12*S(u*9)+v*.1);break;
+   case 17:{const k=M*.42*C(5*a)*Math.sqrt(u);x+=C(a)*k;y+=S(a)*k;break}
+   case 18:x=W*.72+C(a)*M*.14*u;y=H*.21+S(a)*M*.14*u;break;
+   case 19:x+=(u-.5)*12;y+=(v-.5)*12;break;
+  }
+  p.x=p.sx=x;p.y=p.sy=y;
+ }
+ dirty=true;toast('✦ '+assemblies[assembly]);
+}
+function scatter(x=W/2,y=H/2,forced=null){
+ if(!particles.length)return;cx=x;cy=y;effect=forced===null?choose('effect'):forced;
+ state='scatter';clock=hold=rest=0;startAlpha=photoAlpha;
+ clusters=Array.from({length:9},()=>({x:W*(.1+R()*.8),y:H*(.1+R()*.7)}));
+ for(const p of particles){p.sx=p.x;p.sy=p.y;p.d=Math.hypot(p.x-x,p.y-y);p.angle=Math.atan2(p.y-y,p.x-x)}
+ rings.push({x,y,age:0});if(rings.length>5)rings.shift();dirty=true;toast('✦ '+effects[effect]);
+}
+function assemblyFrame(){
+ const t=clamp(clock/(state==='return'?3.6:5)),id=assembly;
+ photoAlpha=mix(startAlpha,1,smooth((t-.65)/.35));
+ for(const p of particles){
+  if(p.k>loadScale&&t<1)continue;
+  const a=p.a,u=p.u,v=p.v,side=p.g%2?1:-1;
+  let delay=u*.18;
+  if(id===6||id===13)delay=p.tx/W*.48;
+  if(id===5||id===11)delay=p.ty/H*.33;
+  const q=clamp((t-delay)/(1-delay)),e=smooth(q),k=S(PI*q),m=M*k;
+  let x=mix(p.sx,p.tx,e),y=mix(p.sy,p.ty,e);
+  switch(id){
+   case 0:x+=S(a)*m*.13;y+=C(a)*m*.09;break;
+   case 1:{const b=k*(3+u*3),dx=x-W/2,dy=y-H/2;x=W/2+dx*C(b)-dy*S(b);y=H/2+dx*S(b)+dy*C(b);break}
+   case 2:x+=S(q*10+a)*m*.05;break;
+   case 3:y+=S(q*PI+a)*m*.18;break;
+   case 4:x+=(p.tx-W/2)*k*(.8+u);y+=(p.ty-H/2)*k*(.8+u);break;
+   case 5:y+=S(p.tx*.018+q*10)*m*.13;break;
+   case 6:x+=m*.1;y+=S(a+q*15)*m*.02;break;
+   case 7:x+=heartX(a)*m*.01;y+=heartY(a)*m*.01;break;
+   case 8:x+=C(a+q*9)*m*.17;y+=S(a+q*9)*m*.17;break;
+   case 9:x+=C(a+q*T)*m*.28;y+=S(a+q*T)*m*.13;break;
+   case 10:x+=side*S(q*21)*m*.11;y+=C(a+q*8)*m*.1;break;
+   case 11:x+=S(q*14+a)*m*.07;y+=q*k*H*.28;break;
+   case 12:x+=side*C(q*15+u*T)*m*.24;y+=S(q*15+u*T)*m*.07;break;
+   case 13:x+=m*.16;y+=S(x*.022-q*12)*m*.08;break;
+   case 14:x+=side*m*.25*S(q*8+u);y-=m*(.14+u*.24);break;
+   case 15:x+=C(a+q*8)*m*.3;y+=S(a+q*8)*m*.3;break;
+   case 16:x+=S(q*8+v*5)*m*.13;y+=S(p.tx*.012+q*7)*m*.15;break;
+   case 17:{const r=C(5*a+q*3)*m*.24;x+=C(a+q*4)*r;y+=S(a+q*4)*r;break}
+   case 18:x+=C(a+q*5)*m*.12;y-=m*.18*u;break;
+   case 19:x+=C(a)*m*(.2+v*.6);y+=S(a)*m*(.2+v*.6);break;
+  }
+  p.x=x;p.y=y;
+ }
+ if(t>=1){state='portrait';clock=rest=0;photoAlpha=1;dirty=true;for(const p of particles){p.x=p.tx;p.y=p.ty}}
+}
+function scatterFrame(){
+ const t=clock,id=effect;photoAlpha=startAlpha*(1-smooth(t/.65));
+ for(const p of particles){
+  if(p.k>loadScale)continue;
+  const a=p.a,u=p.u,v=p.v,side=p.g%2?1:-1;
+  const q=clamp((t-u*.24)/2.1),e=1-(1-q)**3;
+  const ang=Number.isFinite(p.angle)?p.angle:Math.atan2(p.sy-cy,p.sx-cx);
+  const dist=Number.isFinite(p.d)?p.d:Math.hypot(p.sx-cx,p.sy-cy);
+  let x=p.sx,y=p.sy,b,r;
+  switch(id){
+   case 0:r=e*M*(.2+v*.88);x+=C(ang+(u-.5)*.5)*r;y+=S(ang+(u-.5)*.5)*r+e*e*70;break;
+   case 1:b=ang+e*(4+u*5)+t*.5*e;r=dist*(1-e)+M*.12*u*u*e;x=cx+C(b)*r;y=cy+S(b)*r*(1-.35*e);break;
+   case 2:b=ang+e*(2+v*4+t*.4);r=dist*(1+e*.5)+e*u*M*.3;x=cx+C(b)*r;y=cy+S(b)*r;break;
+   case 3:x+=e*W*(.2+u*.95)+S(t*2+a)*e*45;y-=e*H*(.1+v*.4)+C(t*2+a)*e*70;break;
+   case 4:x+=S(a+t*2)*e*80;y+=q*q*(H-p.sy+v*H*.35);break;
+   case 5:r=S(t*3-dist/60)*e*(35+u*50);x+=C(ang)*r;y+=S(ang)*r;break;
+   case 6:{const c=clusters[p.g]||{x:cx,y:cy},f=smooth((t-.55-p.g*.08)/1.5);r=f*M*(.04+u*.24);x=mix(x,c.x,e)+C(a)*r;y=mix(y,c.y,e)+S(a)*r+f*f*80;break}
+   case 7:r=M*.019*Math.sqrt(u)*(1+.06*S(t*4));x=mix(x,cx+heartX(a)*r,e);y=mix(y,cy+heartY(a)*r,e);break;
+   case 8:r=M*(.025+u*.34);b=a+t*(2+v*2);x=mix(x,cx+C(b)*r,e);y=mix(y,cy+(u-.5)*M*.9+S(b)*r*.18,e);break;
+   case 9:b=Math.floor(t*3+u);x=mix(x,W*(.5+.48*S(a+b*7.73+v*8)),e);y=mix(y,H*(.5+.48*C(a+b*4.91+u*7)),e);break;
+   case 10:r=butterfly(a)*M*.14*Math.sqrt(u);x=mix(x,cx+S(a)*r*(.75+.25*C(t*5)),e);y=mix(y,cy-C(a)*r+S(t*2)*20,e);break;
+   case 11:{const c=clusters[p.g]||{x:cx,y:cy};r=M*(.035+.015*(p.g%4))*Math.sqrt(v);x=mix(x,c.x+C(a+t*.3)*r+S(t+p.g)*22,e);y=mix(y,c.y+S(a+t*.3)*r-t*18,e);break}
+   case 12:b=ang+e*(8+t*1.4);r=dist*(1-e)+M*.035*v*e;x=cx+C(b)*r;y=cy+S(b)*r;break;
+   case 13:x+=e*(S(t*(1+u)+a)*M*.24+(v-.5)*W*.5);y+=e*(C(t*(1+v)+a)*M*.18-u*H*.25);break;
+   case 14:r=M*(.12+.36*Math.abs(C(a*6)))*Math.sqrt(u);x=mix(x,cx+C(a+t*.18)*r,e);y=mix(y,cy+S(a+t*.18)*r,e);break;
+   case 15:x+=side*e*W*(.16+.35*u);y+=e*(S(p.sx*.02+t*3)*M*.14+(v-.5)*80);break;
+   case 16:x=mix(x,W*u,e);y=mix(y,H*(.3+.22*S(u*10+t*1.6)+.25*v),e);break;
+   case 17:r=M*.38*C(5*a)*Math.sqrt(u);x=mix(x,cx+C(a+t*.4)*r+S(t+v*5)*45,e);y=mix(y,cy+S(a+t*.4)*r+t*24,e);break;
+   case 18:b=ang+Math.floor(v*8)*.16;r=e*M*(.08+.7*u);x+=C(b)*r+e*S(a+t*4)*20;y+=S(b)*r+e*e*H*.25;break;
+   case 19:b=ang+(v-.5)*.8;r=e*L*(.3+u*.95);x+=C(b)*r;y+=S(b)*r;break;
+  }
+  p.x=x;p.y=y;
+ }
+}
+function update(dt){
+ if(!image)return;
+ if(B('slide')&&photos.length>1&&!loading){slideClock+=dt;if(slideClock>=N('interval')){slideClock=0;switchPhoto((index+1)%photos.length);return}}
+ if(state==='portrait'){
+  rest+=dt;
+  if(B('auto')&&rest>=N('pause'))scatter();
+  return;
+ }
+ clock+=dt*N('speed');
+ if(state==='assemble'||state==='return')assemblyFrame();
+ else if(state==='scatter'){
+  scatterFrame();
+  if(clock>=2.35){hold+=dt;if(hold>=N('stay'))begin(true)}
+ }
+}
+function drawPortrait(now){
+ const settled=state==='portrait';
+ if(wind&&now-wind.time>850){wind=null;dirty=true}
+ if(settled&&!dirty&&!wind)return;
+ ctx.clearRect(0,0,W,H);dirty=false;
+ if(!image||!rect)return;
+ const b=rect;
+ if(photoAlpha>.001&&N('clarity')>0){ctx.save();ctx.globalAlpha=clamp(photoAlpha*N('clarity')/100);ctx.filter=filter();ctx.imageSmoothingQuality='high';ctx.drawImage(image,b.x,b.y,b.w,b.h);ctx.restore()}
+ const shape=N('shape'),factor=N('size')/100,diamond=shape===2,round=shape===0;
+ const alpha=N('opacity')/100;
+ const compact=state==='scatter'&&[1,7,8,10,12].includes(effect);
+ const scale=settled&&!wind?1:loadScale;
+ const force=wind?clamp(1-(now-wind.time)/850):0;
+ ctx.save();ctx.globalAlpha=alpha*(compact?.68:1);
+ if(diamond)ctx.rotate(PI/4);
+ for(const group of groups){
+  ctx.fillStyle=group.color;let batch=0;if(round)ctx.beginPath();
+  for(const p of group.list){
+   if(p.k>scale)continue;
+   let x=p.x,y=p.y;
+   if(wind){const dx=x-wind.x,dy=y-wind.y,d2=dx*dx+dy*dy;if(d2<14400){const f=(1-Math.sqrt(d2)/120)*force;x+=dx*f*.9+wind.vx*f;y+=dy*f*.9+wind.vy*f}}
+   if(x<-15||y<-15||x>W+15||y>H+15)continue;
+   const s=p.r*factor*(compact?.7:1)*(scale<1?Math.min(1.5,1/Math.sqrt(scale)):1),r=s*.5;
+   if(round){ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,T);if(++batch===384){ctx.fill();ctx.beginPath();batch=0}}
+   else if(diamond){const a=(x+y)*Math.SQRT1_2,b=(y-x)*Math.SQRT1_2,d=s*.83;ctx.fillRect(a-d/2,b-d/2,d,d)}
+   else if(shape===3){ctx.fillRect(x-r,y-s*.12,s,s*.24);ctx.fillRect(x-s*.12,y-r,s*.24,s)}
+   else if(shape===4)ctx.fillRect(x-r*.6,y-r*.6,s*.6,s*.6);
+   else ctx.fillRect(x-r,y-r,s,s);
+  }
+  if(round&&batch)ctx.fill();
+ }
+ ctx.restore();
+}
+function drawFX(t,dt){
+ fx.clearRect(0,0,W,H);fx.save();fx.globalCompositeOperation='lighter';
+ const glow=N('glow')/100,opacity=N('opacity')/100;
+ if(glow>0&&opacity>0){
+  const step=Math.max(mobile?55:43,Math.floor(particles.length/2200));
+  for(let i=0;i<particles.length;i+=step){const p=particles[i];if(p.lum<100||(state!=='portrait'&&p.k>loadScale))continue;
+   const f=S(t*(1.2+p.u*2)+p.a);if(f<.63)continue;
+   const x=p.x,y=p.y,s=p.r*(1.4+p.v)*N('size')/100;
+   if(x<0||y<0||x>W||y>H)continue;
+   fx.globalAlpha=clamp((f-.63)*glow*opacity);fx.fillStyle='#c5e7ff';fx.fillRect(x-s,y-.4,s*2,.8);fx.fillRect(x-.4,y-s,.8,s*2);
+   if(f>.95){fx.globalAlpha*=.32;fx.beginPath();fx.arc(x,y,s*.72,0,T);fx.fill()}
+  }
+ }
+ for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.age+=dt;if(r.age>1.5){rings.splice(i,1);continue}const q=r.age/1.5;fx.globalAlpha=(1-q)*.65;fx.strokeStyle='#a7ddff';fx.lineWidth=1.4;fx.beginPath();fx.arc(r.x,r.y,8+(1-(1-q)**3)*M*.46,0,T);fx.stroke()}
+ fx.restore();
+ const text=$('caption').value.trim();
+ if(text){fx.save();fx.font=`300 ${N('textSize')}px Microsoft YaHei,sans-serif`;fx.textAlign='center';fx.textBaseline='middle';fx.fillStyle=$('textColor').value;fx.shadowColor=$('textColor').value;fx.shadowBlur=12;fx.fillText(text,W/2,H*N('textY')/100,W*.91);fx.restore()}
+}
+// 悬浮控制中心
+const toggle=$('toggle'),menu=$('menu');
+let immersed=false,drag=null;
+function positionMenu(){
+ const r=toggle.getBoundingClientRect(),mw=Math.min(325,W-24);
+ const top=r.top<80?r.bottom+9:Math.max(10,Math.min(r.top,H*.18));
+ menu.style.right='auto';menu.style.left=clamp(r.right-mw,10,Math.max(10,W-mw-10))+'px';
+ menu.style.top=top+'px';menu.style.maxHeight=Math.max(100,H-top-12)+'px';
+ if(!menu.hidden&&r.top>=80){const left=r.left>mw+20?r.left-mw-8:r.right+8;if(left+mw<W)menu.style.left=left+'px'}
+}
+function showMenu(open){menu.hidden=!open;toggle.textContent=open?'×':'☰';toggle.classList.toggle('active',open);toggle.setAttribute('aria-expanded',String(open));if(open)positionMenu()}
+function hideUI(v){immersed=v;showMenu(false);toggle.hidden=v;$('status').hidden=v;if(!v)toast('控制中心已恢复')}
+toggle.onpointerdown=e=>{if(e.button!==0)return;const r=toggle.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top,moved:false};toggle.setPointerCapture(e.pointerId)};
+toggle.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;showMenu(false);toggle.style.right='auto';toggle.style.left=clamp(drag.l+dx,5,W-toggle.offsetWidth-5)+'px';toggle.style.top=clamp(drag.t+dy,5,H-toggle.offsetHeight-5)+'px'};
+toggle.onpointerup=e=>{if(!drag)return;const moved=drag.moved;drag=null;if(!moved)showMenu(menu.hidden)};
+toggle.onpointercancel=()=>drag=null;
+toggle.onclick=e=>{if(e.detail===0)showMenu(menu.hidden)};
+window.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==toggle){showMenu(false);if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}}},true);
+$('hide').onclick=()=>{if(!image)return toast('请先上传照片');hideUI(true)};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('当前浏览器不支持网页全屏')}catch{toast('全屏请求失败')}};
+document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'退出全屏':'进入全屏');
+$('replay').onclick=()=>{showMenu(false);begin(false)};
+$('scatter').onclick=()=>{showMenu(false);scatter()};
+$('random').onclick=()=>{$('assembly').value='-1';$('effect').value='-1';showMenu(false);scatter();schedule()};
+// 照片本地处理
+let photos=[],index=-1,revision=0,savedRevision=-1;
+function decode(blob){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('无法解码照片'))};im.src=url})}
+function blobFrom(c,type='image/png',quality=.94){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('生成文件失败')),type,quality))}
+async function compress(file){
+ const im=await decode(file),max=mobile?2200:3200;
+ const scale=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+ if(scale===1&&file.size<5000000)return file;
+ const c=makeCanvas(im.naturalWidth*scale,im.naturalHeight*scale),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+ return blobFrom(c,file.type==='image/png'?'image/png':'image/jpeg',.93);
+}
+function albumUI(){
+ $('album').replaceChildren();photos.forEach((p,i)=>$('album').add(new Option((i+1)+' · '+p.name,i)));
+ $('album').value=String(index);$('albumInfo').textContent='共 '+photos.length+' 张照片 · 本地处理，不上传网络';
+}
+async function switchPhoto(i,restore=false){
+ if(i<0||i>=photos.length)return;
+ const entry=photos[i],id=++token;loading=true;
+ try{const im=await decode(entry.blob);if(id!==token)return;
+  image=im;index=i;slideClock=0;$('welcome').hidden=true;albumUI();build(false);if(!restore)schedule();
+ }catch{toast('照片读取失败，请重新选择')}finally{if(id===token)loading=false}
+}
+$('file').onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+ $('file').disabled=true;const first=photos.length;let failed=0;
+ try{for(const file of files){if(!['image/jpeg','image/png','image/webp'].includes(file.type)){failed++;continue}
+   try{toast('正在处理：'+file.name,10000);const blob=await compress(file);photos.push({name:file.name,blob});revision++}catch{failed++}
+  }
+  albumUI();if(photos.length>first){await switchPhoto(first);showMenu(false);schedule()}
+  if(failed)toast('有 '+failed+' 张照片无法读取');
+ }finally{$('file').disabled=false}
+};
+$('album').onchange=()=>switchPhoto(N('album'));
+$('next').onclick=()=>{if(photos.length)switchPhoto((index+1)%photos.length)};
+$('prev').onclick=()=>{if(photos.length)switchPhoto((index-1+photos.length)%photos.length)};
+$('remove').onclick=async()=>{
+ if(index<0||!confirm('确定从当前相册删除这张照片吗？'))return;
+ token++;photos.splice(index,1);revision++;loading=false;
+ if(photos.length)await switchPhoto(Math.min(index,photos.length-1));
+ else{index=-1;image=null;particles=[];groups=[];state='idle';rect=null;dirty=true;$('welcome').hidden=false;hideUI(false)}
+ albumUI();schedule();
+};
+// IndexedDB，与 2.1 使用同一个数据库和对象仓库
+let dbPromise=null,saveTimer,queue=Promise.resolve(),epoch=0,restoring=true;
+let autoSave=true;
+try{autoSave=localStorage.getItem('stellar21_autoSave')!=='off'}catch{}
+$('saveSwitch').checked=autoSave;
+function database(){
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error('IndexedDB 不可用'));return}
+  const req=indexedDB.open('StellarPortraitLocal',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('archive'))req.result.createObjectStore('archive')};
+  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};
+  req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('数据库被占用'));
+ }).catch(e=>{dbPromise=null;throw e});return dbPromise;
+}
+async function transaction(mode,action){
+ const db=await database();return new Promise((resolve,reject)=>{
+  const tx=db.transaction('archive',mode),store=tx.objectStore('archive');let result;
+  tx.oncomplete=()=>resolve(typeof result==='function'?result():result);
+  tx.onabort=()=>reject(tx.error||new Error('事务中止'));tx.onerror=()=>reject(tx.error);
+  try{result=action(store)}catch(e){tx.abort();reject(e)}
+ });
+}
+function save(manual=false){
+ if(restoring||(!manual&&!autoSave))return queue;
+ const s={version:'3.1',values:settings(),index,savedAt:Date.now()},list=photos.slice(),rev=revision,gen=epoch;
+ saveInfo('正在保存到本地…');
+ queue=queue.catch(()=>{}).then(async()=>{
+  if(gen!==epoch||(!manual&&!autoSave))return;
+  const write=manual||rev!==savedRevision;
+  await transaction('readwrite',store=>{store.put(s,'settings3');if(write)store.put(list,'photos3')});
+  if(gen!==epoch)return;if(write)savedRevision=rev;
+  saveInfo('✓ 已保存 · '+new Date().toLocaleTimeString('zh-CN'));if(manual)toast('照片和设置已保存');
+ }).catch(()=>saveInfo('保存失败，请检查存储空间和浏览器权限',true));return queue;
+}
+function schedule(){clearTimeout(saveTimer);if(restoring||!autoSave)return;saveInfo('有未保存的修改');saveTimer=setTimeout(()=>save(),450)}
+$('saveNow').onclick=()=>{clearTimeout(saveTimer);save(true)};
+$('saveSwitch').onchange=()=>{autoSave=B('saveSwitch');clearTimeout(saveTimer);try{localStorage.setItem('stellar21_autoSave',autoSave?'on':'off')}catch{}if(autoSave)save();else saveInfo('自动保存已关闭，原存档仍保留')};
+$('clearSave').onclick=async()=>{
+ if(!confirm('确定删除本地存档吗？当前展示保留，自动保存将关闭。'))return;
+ epoch++;clearTimeout(saveTimer);autoSave=false;$('saveSwitch').checked=false;
+ try{localStorage.setItem('stellar21_autoSave','off')}catch{}
+ try{await queue;await transaction('readwrite',s=>{s.clear()});savedRevision=-1;saveInfo('本地存档已清除');toast('已清除本地存档')}catch{saveInfo('清除失败，请检查权限',true)}
+};
+async function restore(){
+ try{
+  const data=await transaction('readonly',s=>{const a=s.get('settings3'),b=s.get('photos3'),c=s.get('settings'),d=s.get('photo');return()=>({s:a.result,list:b.result,old:c.result,photo:d.result})});
+  if(data.s){apply(data.s.values);photos=Array.isArray(data.list)?data.list.filter(p=>p&&p.blob instanceof Blob):[];savedRevision=revision}
+  else if(data.old||data.photo){
+   const old=data.old||{};const shapes=['round','square','diamond','cross','dust'];
+   apply(Object.assign({},old,{shape:Math.max(0,shapes.indexOf(old.shape)),fit:old.fit==='cover'?1:0,meteor:old.meteorOn!==false}));
+   if(data.photo instanceof Blob){photos=[{name:'2.1 旧版照片',blob:data.photo}];revision++}
+  }
+  albumUI();if(photos.length)await switchPhoto(clamp(Number(data.s?.index)||0,0,photos.length-1),true);
+  saveInfo(photos.length?'✓ 已恢复本地相册':'本地存档已准备好');
+ }catch{saveInfo('本地存储不可用，仍可正常制作图片',true)}
+ finally{restoring=false;$('file').disabled=false;if(photos.length&&savedRevision!==revision)schedule()}
+}
+// 参数更新
+function rebuildSoon(){clearTimeout(rebuilding);rebuilding=setTimeout(()=>{if(image)build(true)},130)}
+for(const id of fields){
+ const e=$(id);
+ const event=e.type==='range'||e.type==='text'||e.type==='color'?'input':'change';
+ e.addEventListener(event,()=>{
+  labels();dirty=true;
+  if(['quality','fit','shape','brightness','contrast','saturation','zoom'].includes(id))rebuildSoon();
+  if(id==='assembly'&&image)begin(false);
+  if(id==='effect'&&image)scatter();
+  if(id==='slide'||id==='interval')slideClock=0;
+  if(id==='protect'&&!B('protect'))loadScale=targetScale=1;
+  schedule();
+ });
+}
+$('pure').onclick=()=>{apply({clarity:0,opacity:100});schedule();toast('纯粒子模式')};
+$('hd').onclick=()=>{apply({clarity:88,opacity:58,size:90});schedule();toast('高清人像模式')};
+$('resetZoom').onclick=()=>{apply({zoom:100});rebuildSoon();schedule()};
+$('reset').onclick=()=>{apply(defaults);loadScale=targetScale=1;rebuildSoon();schedule();toast('已恢复默认特效设置')};
+// 本地音乐
+let musicURL='';
+$('audioFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(musicURL)URL.revokeObjectURL(musicURL);musicURL=URL.createObjectURL(file);$('music').src=musicURL;try{await $('music').play()}catch{toast('请点击音乐播放器开始播放')}};
+// 导出与录制
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function combine(c){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);for(const id of ['sky','portrait','fx'])g.drawImage($(id),0,0,c.width,c.height)}
+$('png').onclick=async()=>{
+ if(!image)return toast('请先上传照片');
+ try{const scale=Math.min(3,Math.sqrt(10000000/(W*H)),4096/Math.max(W,H));const output=makeCanvas(W*scale,H*scale);
+  const g=output.getContext('2d');g.drawImage($('sky'),0,0,output.width,output.height);
+  if(state==='portrait'&&rect&&!wind){
+   g.save();g.scale(output.width/W,output.height/H);g.globalAlpha=N('clarity')/100;g.filter=filter();g.imageSmoothingQuality='high';g.drawImage(image,rect.x,rect.y,rect.w,rect.h);g.restore();
+   const old=$('clarity').value;$('clarity').value='0';dirty=true;
+   try{drawPortrait(performance.now());g.drawImage(canvas,0,0,output.width,output.height)}finally{$('clarity').value=old;dirty=true;drawPortrait(performance.now())}
+  }else g.drawImage(canvas,0,0,output.width,output.height);
+  g.drawImage($('fx'),0,0,output.width,output.height);download(await blobFrom(output),'星辰人像_'+Date.now()+'.png');toast('PNG 已生成 · '+output.width+' × '+output.height);
+ }catch{toast('导出失败，请尝试降低显示尺寸')}
+};
+$('exportConfig').onclick=()=>download(new Blob([JSON.stringify({version:'3.1',values:settings()},null,2)],{type:'application/json'}),'星辰人像配置.json');
+$('configFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{if(f.size>200000)throw Error();const data=JSON.parse(await f.text());if(!data.values||typeof data.values!=='object')throw Error();apply(data.values);rebuildSoon();schedule();toast('已导入特效配置')}catch{toast('配置文件格式不正确')}
+};
+let recorder=null,recordCanvas=null,recordTimer=0,recordLast=0;
+function stopRecord(){if(recorder&&recorder.state!=='inactive')recorder.stop();clearTimeout(recordTimer)}
+$('record').onclick=()=>{
+ if(recorder){stopRecord();return}
+ if(!image)return toast('请先上传照片');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return toast('当前浏览器不支持录制');
+ try{
+  const scale=Math.min(1.5,1920/Math.max(W,H));recordCanvas=makeCanvas(Math.max(2,Math.floor(W*scale/2)*2),Math.max(2,Math.floor(H*scale/2)*2));combine(recordCanvas);
+  const stream=recordCanvas.captureStream(30),chunks=[];
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:{});recorder=rec;
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const type=rec.mimeType||'video/webm';if(chunks.length)download(new Blob(chunks,{type}),'星辰动画_'+Date.now()+(type.includes('mp4')?'.mp4':'.webm'));recorder=null;recordCanvas=null;$('record').textContent='开始录制';$('record').classList.remove('recording');toast(chunks.length?'录制已结束':'没有生成视频')};
+  rec.onerror=()=>{toast('录制失败');stopRecord()};rec.start(1000);$('record').textContent='停止录制';$('record').classList.add('recording');showMenu(false);begin(false);recordTimer=setTimeout(stopRecord,60000);toast('● 正在录制，最长 60 秒');
+ }catch{recorder=null;recordCanvas=null;toast('无法启动录制，请更换浏览器')}
+};
+// 指针交互与双指缩放
+const pointers=new Map();let gesture=null,longTimer=0,pinchDist=0,pinchZoom=100;
+function distance(){const a=Array.from(pointers.values());return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1){gesture={x:e.clientX,y:e.clientY,moved:false,long:false};longTimer=setTimeout(()=>{if(gesture&&!gesture.moved&&pointers.size===1){gesture.long=true;hideUI(false)}},750)}
+ else{clearTimeout(longTimer);if(gesture)gesture.moved=true;pinchDist=distance();pinchZoom=N('zoom')}
+};
+canvas.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>1){if(pinchDist>0){$('zoom').value=String(clamp(Math.round(pinchZoom*distance()/pinchDist),50,300));labels();rebuildSoon();schedule()}return}
+ if(!gesture)return;
+ if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>7){gesture.moved=true;clearTimeout(longTimer);wind={x:e.clientX,y:e.clientY,vx:clamp((e.clientX-old.x)*2,-70,70),vy:clamp((e.clientY-old.y)*2,-70,70),time:performance.now()};dirty=true}
+};
+function endPointer(e,cancel=false){
+ clearTimeout(longTimer);const tap=pointers.size===1&&gesture&&!gesture.moved&&!gesture.long;
+ pointers.delete(e.pointerId);if(tap&&!cancel)scatter(e.clientX,e.clientY);
+ if(!pointers.size)gesture=null;else if(gesture)gesture.moved=true;
+}
+canvas.onpointerup=e=>endPointer(e);canvas.onpointercancel=e=>endPointer(e,true);
+window.addEventListener('pointermove',e=>{mouseX=e.clientX/W-.5;mouseY=e.clientY/H-.5});
+canvas.addEventListener('wheel',e=>{if(!image)return;e.preventDefault();$('zoom').value=String(clamp(N('zoom')+(e.deltaY>0?-5:5),50,300));labels();rebuildSoon();schedule()},{passive:false});
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){showMenu(false);if(immersed)hideUI(false);return}
+ if(['INPUT','SELECT','BUTTON','AUDIO','TEXTAREA'].includes(e.target.tagName))return;
+ const k=e.key.toLowerCase();if(k==='f')$('full').click();if(!image)return;
+ if(e.code==='Space'){e.preventDefault();scatter()}
+ if(k==='r')begin(false);if(k==='h')hideUI(!immersed);
+ if(k==='a'){$('auto').checked=!B('auto');schedule();toast(B('auto')?'已开启自动播放':'已关闭自动播放')}
+});
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{resize();if(toggle.style.left){toggle.style.left=clamp(parseFloat(toggle.style.left),5,W-53)+'px';toggle.style.top=clamp(parseFloat(toggle.style.top),5,H-53)+'px'}positionMenu()},180)});
+// 帧率与自适应负载
+let last=performance.now(),fpsStart=last,frames=0,lastSky=0,lastFx=0;
+function performanceCheck(fps){
+ if(!B('protect')){targetScale=1;low=high=0;return}
+ if(!image||document.hidden||state==='portrait'){low=high=0;return}
+ if(fps<22){low++;high=0}else if(fps>42){high++;low=0}else{low=high=0}
+ if(low>=2){targetScale=Math.max(.28,targetScale*.76);low=0}
+ if(high>=3){targetScale=Math.min(1,targetScale+.1);high=0}
+}
+function animate(now){
+ const dt=clamp((now-last)/1000,0,.15);last=now;
+ if(document.hidden){requestAnimationFrame(animate);return}
+ const t=now/1000;
+ loadScale+=(targetScale-loadScale)*Math.min(1,dt*3.5);
+ if(Math.abs(loadScale-targetScale)<.003)loadScale=targetScale;
+ const idle=state==='portrait'||state==='idle';
+ if(now-lastSky>=(idle?40:25)){drawSky(t,Math.min(.15,(now-lastSky)/1000));lastSky=now}
+ update(dt);drawPortrait(now);
+ if(now-lastFx>=(idle?40:24)){drawFX(t,Math.min(.15,(now-lastFx)/1000));lastFx=now}
+ if(recorder&&recordCanvas&&now-recordLast>=33){combine(recordCanvas);recordLast=now}
+ frames++;
+ if(now-fpsStart>=1000){const fps=Math.round(frames*1000/(now-fpsStart));performanceCheck(fps);
+  $('info').textContent='粒子：'+particles.length.toLocaleString()+' 颗 · '+fps+' FPS · '+(state==='portrait'?'静止缓存':'动态负载 '+Math.round(loadScale*100)+'%');frames=0;fpsStart=now;
+ }
+ requestAnimationFrame(animate);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveTimer);save()}else{last=fpsStart=performance.now();frames=0;dirty=true}});
+window.addEventListener('pagehide',()=>{if(autoSave&&!restoring){clearTimeout(saveTimer);save()}if(recorder)stopRecord()});
+// ============================================
+// 星辰人像 3.1 · 本地目录自动识别模块
+// ============================================
+
+let localHandle = null;
+let localTimer = null;
+let localBusy = false;
+let localActive = false;
+let localSource = '';
+let localGeneration = 0;
+let localSignature = null;
+let localCache = new Map();
+let localSessionApproved = false;
+
+const localImagePattern = /\.(jpg|jpeg|png|webp)$/i;
+const LOCAL_PREF_KEY = 'stellar31_local_preferences';
+const LOCAL_HANDLE_KEY = 'directoryHandle31';
+
+function localStatus(text, error=false){
+ $('localState').textContent = '● ' + text;
+ $('localState').style.color = error
+  ? '#ffafc3' : '#9bead1';
+}
+
+function localChecked(){
+ $('localTime').textContent =
+  '检测时间：' + new Date().toLocaleTimeString('zh-CN');
+}
+
+function localPreferences(){
+ const data = {
+  mode: $('localMode').value,
+  filename: $('localFilename').value.trim(),
+  interval: Number($('localInterval').value),
+  watch: $('localWatch').checked,
+  replay: $('localReplay').checked,
+  remember: $('localRemember').checked,
+  source: localActive ? localSource : ''
+ };
+ try{
+  localStorage.setItem(LOCAL_PREF_KEY,JSON.stringify(data));
+ }catch{}
+}
+
+function readLocalPreferences(){
+ try{
+  const p = JSON.parse(
+   localStorage.getItem(LOCAL_PREF_KEY) || '{}'
+  );
+  if(['panel','folder','latest','fixed'].includes(p.mode)){
+   $('localMode').value = p.mode;
+  }
+  if(typeof p.filename === 'string'){
+   $('localFilename').value = p.filename.slice(0,120);
+  }
+  if(Number.isFinite(p.interval)){
+   $('localInterval').value = p.interval;
+  }
+  if(typeof p.watch === 'boolean'){
+   $('localWatch').checked = p.watch;
+  }
+  if(typeof p.replay === 'boolean'){
+   $('localReplay').checked = p.replay;
+  }
+  if(typeof p.remember === 'boolean'){
+   $('localRemember').checked = p.remember;
+  }
+  $('localIntervalVal').textContent =
+   $('localInterval').value + '秒';
+  return p;
+ }catch{
+  return {};
+ }
+}
+
+// 保存已授权的目录句柄
+async function rememberLocalHandle(handle){
+ try{
+  await transaction('readwrite',store=>{
+   if(handle) store.put(handle,LOCAL_HANDLE_KEY);
+   else store.delete(LOCAL_HANDLE_KEY);
+  });
+ }catch{
+  localStatus('目录可读取，但浏览器未能记住授权',true);
+ }
+}
+
+async function getRememberedHandle(){
+ try{
+  return await transaction('readonly',store=>{
+   const request = store.get(LOCAL_HANDLE_KEY);
+   return ()=>request.result;
+  });
+ }catch{
+  return null;
+ }
+}
+
+function stopLocalMonitoring(notify=true){
+ localGeneration++;
+ clearTimeout(localTimer);
+ localTimer = null;
+ localActive = false;
+ localSource = '';
+ localSignature = null;
+ localCache.clear();
+ localSessionApproved = false;
+ localPreferences();
+ localStatus('已停止自动监测');
+ if(notify) toast('已停止本地图片监测');
+}
+
+function armLocalTimer(){
+ clearTimeout(localTimer);
+ if(!localActive || !$('localWatch').checked)return;
+ localTimer = setTimeout(async()=>{
+  if(!document.hidden)await scanLocal(false);
+  armLocalTimer();
+ },Number($('localInterval').value)*1000);
+}
+
+function approveLocalSync(){
+ if(localSessionApproved || !photos.length)return true;
+ const ok = confirm(
+  '同步目录会替换应用内当前相册，' +
+  '并可能更新本地存档。\n' +
+  '不会删除电脑里的原始图片。是否继续？'
+ );
+ if(ok)localSessionApproved=true;
+ return ok;
+}
+
+// 使用浏览器的文件指纹识别同名图片变化
+async function localDigest(blob){
+ if(window.crypto && crypto.subtle){
+  const buffer = await blob.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256',buffer);
+  return Array.from(new Uint8Array(hash))
+   .map(v=>v.toString(16).padStart(2,'0')).join('');
+ }
+ const bytes = new Uint8Array(await blob.arrayBuffer());
+ let h = 2166136261;
+ for(const b of bytes){
+  h = Math.imul(h ^ b,16777619);
+ }
+ return blob.size + ':' + (h>>>0);
+}
+
+// 复用原版相册、粒子和动画系统
+async function installLocalPhotos(list,signature,gen){
+ if(gen!==localGeneration || !localActive)return;
+ if(signature===localSignature)return;
+
+ if(!list.length){
+  if(localSignature!==null){
+   token++;
+   loading=false;
+   photos=[];
+   index=-1;
+   image=null;
+   particles=[];
+   groups=[];
+   rect=null;
+   state='idle';
+   photoAlpha=0;
+   dirty=true;
+   revision++;
+   $('welcome').hidden=false;
+   if(immersed)hideUI(false);
+   albumUI();
+   schedule();
+  }
+  localSignature=signature;
+  $('localCount').textContent='图片：0 张';
+  localStatus('目录内暂时没有图片');
+  return;
+ }
+
+ const current=photos[index]?.name;
+ let selected=list.findIndex(p=>p.name===current);
+ if(selected<0)selected=0;
+
+ // 有新增或替换的照片，优先展示更新的照片
+ const changed=list.findIndex(p=>{
+  const old=photos.find(o=>o.name===p.name);
+  return !old || old.localKey!==p.localKey;
+ });
+ if(changed>=0)selected=changed;
+
+ // 先确认新图片可以正常解码，避免损坏当前画面
+ await decode(list[selected].blob);
+ if(gen!==localGeneration || !localActive)return;
+
+ photos=list;
+ revision++;
+ localSessionApproved=true;
+ await switchPhoto(selected);
+ if(gen!==localGeneration || !localActive)return;
+
+ if(!$('localReplay').checked){
+  for(const p of particles){
+   p.x=p.tx;
+   p.y=p.ty;
+  }
+  state='portrait';
+  clock=rest=0;
+  photoAlpha=1;
+  dirty=true;
+ }
+
+ localSignature=signature;
+ albumUI();
+ schedule();
+ $('localCount').textContent='图片：'+list.length+' 张';
+ localStatus('图片已同步');
+ toast('✦ 已更新本地照片 · '+list.length+' 张');
+}
+
+// 读取授权文件夹内的图片，不递归子目录
+async function scanDirectory(gen,force=false){
+ if(!localHandle)throw new Error('请先选择本地目录');
+ const files=[];
+
+ for await(const entry of localHandle.values()){
+  if(gen!==localGeneration)return;
+  if(entry.kind!=='file')continue;
+  if(!localImagePattern.test(entry.name))continue;
+  const file=await entry.getFile();
+  if(file.size>0)files.push(file);
+ }
+
+ const latest=$('localMode').value==='latest';
+ files.sort((a,b)=>latest
+  ? b.lastModified-a.lastModified ||
+    a.name.localeCompare(b.name,'zh-CN',{numeric:true})
+  : a.name.localeCompare(b.name,'zh-CN',{numeric:true})
+ );
+
+ const selected=latest ? files.slice(0,1) : files;
+ const nextCache=new Map();
+ const list=[];
+ const keys=[];
+
+ for(const file of selected){
+  if(gen!==localGeneration)return;
+  const meta=JSON.stringify([
+   file.name,file.size,file.lastModified
+  ]);
+  const cached=localCache.get(file.name);
+  let item;
+
+  if(!force && cached && cached.meta===meta){
+   item=cached;
+  }else{
+   const digest=await localDigest(file);
+   const key=file.name+':'+digest;
+   if(cached && cached.key===key){
+    item={...cached,meta};
+   }else{
+    const blob=await compress(file);
+    item={
+     meta,
+     key,
+     photo:{name:file.name,blob,localKey:key}
+    };
+   }
+  }
+  nextCache.set(file.name,item);
+  list.push(item.photo);
+  keys.push(item.key);
+ }
+
+ if(gen!==localGeneration)return;
+ const signature=JSON.stringify([latest,keys]);
+ await installLocalPhotos(list,signature,gen);
+ if(gen===localGeneration){
+  localCache=nextCache;
+  $('localCount').textContent=
+   '已识别：'+files.length+' 张 · 展示：'+list.length+' 张';
+ }
+}
+
+// 读取 HTML 同目录下的指定文件
+async function scanFixedImage(gen){
+ const name=$('localFilename').value.trim() || 'photo.jpg';
+ if(!localImagePattern.test(name) || /[\\/]/.test(name)){
+  throw new Error('请输入正确的图片文件名');
+ }
+ if(location.protocol==='file:'){
+  throw new Error('双击打开时请使用目录授权，或通过本地 HTTP 服务运行');
+ }
+
+ const url=new URL('./'+encodeURIComponent(name),location.href);
+ url.searchParams.set('_stellar',Date.now());
+ const response=await fetch(url.href,{cache:'no-store'});
+ if(!response.ok){
+  throw new Error('未找到 '+name+'，将继续检测');
+ }
+ const blob=await response.blob();
+ if(!blob.size)throw new Error('图片正在写入，请稍候');
+
+ const digest=await localDigest(blob);
+ const key=name+':'+digest;
+ if(gen!==localGeneration)return;
+ if(localSignature===key){
+  localStatus('正在监测 · 图片未变化');
+  return;
+ }
+ const file=new File([blob],name,{
+  type:blob.type || 'image/jpeg',
+  lastModified:Date.now()
+ });
+ const processed=await compress(file);
+ if(gen!==localGeneration)return;
+ await installLocalPhotos([
+  {name,blob:processed,localKey:key}
+ ],key,gen);
+}
+
+function panelAuthToken(){
+ try{
+  const parsed=JSON.parse(localStorage.getItem('AUTH_TOKEN')||'{}');
+  const token=parsed?.data?.token||parsed?.token||'';
+  return typeof token==='string'?token.trim():'';
+ }catch{return ''}
+}
+
+// 内置壁纸专用：从面板「背景壁纸」上传目录读取图片，不需要浏览器目录授权
+async function scanPanelWallpapers(gen){
+ const token=panelAuthToken();
+ if(!token)throw new Error('请先登录面板后再读取背景壁纸');
+ const resp=await fetch('/api/file/getList',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',token},
+  body:JSON.stringify({fileType:'wallpaper'})
+ });
+ if(!resp.ok)throw new Error('读取背景壁纸列表失败：HTTP '+resp.status);
+ const payload=await resp.json();
+ if(payload.code!==0)throw new Error(payload.msg||'读取背景壁纸列表失败');
+ const list=Array.isArray(payload.data?.list)?payload.data.list:[];
+ const entries=list
+  .map(it=>({name:String(it.fileName||'wallpaper'),src:String(it.src||'')}))
+  .filter(it=>it.src && localImagePattern.test(it.name.split('?')[0]));
+ if(!entries.length){
+  localSignature='panel:empty';
+  photos=[];index=-1;image=null;particles=[];groups=[];state='idle';rect=null;dirty=true;
+  $('welcome').hidden=false;albumUI();
+  localStatus('背景壁纸目录里还没有图片');
+  $('localCount').textContent='图片：0 张';
+  return;
+ }
+ const processed=[];
+ const signatures=[];
+ for(const entry of entries){
+  if(gen!==localGeneration)return;
+  const url=new URL(entry.src,location.href);
+  url.searchParams.set('_stellar',Date.now());
+  const blobResp=await fetch(url.href,{cache:'no-store'});
+  if(!blobResp.ok)continue;
+  const blob=await blobResp.blob();
+  if(!blob.size)continue;
+  const digest=await localDigest(blob);
+  const key='panel:'+entry.src+':'+digest;
+  signatures.push(key);
+  const file=new File([blob],entry.name,{type:blob.type||'image/jpeg',lastModified:Date.now()});
+  processed.push({name:entry.name,blob:await compress(file),localKey:key});
+ }
+ if(gen!==localGeneration)return;
+ if(!processed.length)throw new Error('背景壁纸暂时不可用');
+ const signature=signatures.join('|');
+ if(signature===localSignature){localStatus('面板背景壁纸未变化');return;}
+ await installLocalPhotos(processed,signature,gen);
+ localStatus('已同步面板背景壁纸 · '+processed.length+' 张');
+}
+
+async function scanLocal(manual=false){
+ if(!localActive){
+  if(manual)toast('请先连接本地图片来源');
+  return;
+ }
+ if(localBusy || restoring || $('file').disabled)return;
+ localBusy=true;
+ const gen=localGeneration;
+ try{
+  if(manual)localStatus('正在检测本地图片…');
+  if(localSource==='panel'){
+   await scanPanelWallpapers(gen);
+  }else if(localSource==='fixed'){
+   await scanFixedImage(gen);
+  }else{
+   await scanDirectory(gen,manual);
+  }
+  if(gen!==localGeneration)return;
+  localChecked();
+  if(photos.length && localSignature!==null){
+   localStatus($('localWatch').checked
+    ? '自动监测中 · 已同步'
+    : '已同步 · 手动刷新模式');
+  }
+  if(manual)toast('本地图片检测完成');
+ }catch(err){
+  if(gen!==localGeneration)return;
+  localChecked();
+  if(err.name==='NotAllowedError'){
+   localStatus('目录授权已失效，请重新授权',true);
+  }else{
+   localStatus(err.message || '读取失败，稍后重试',true);
+  }
+  if(manual)toast($('localState').textContent,4000);
+ }finally{
+  localBusy=false;
+ }
+}
+
+async function activateLocal(source,handle=null){
+ if(!approveLocalSync())return;
+ const gen=++localGeneration;
+ clearTimeout(localTimer);
+ localActive=true;
+ localSource=source;
+ localSignature=null;
+ localCache.clear();
+ localSessionApproved=true;
+
+  if(source==='panel'){
+   $('localMode').value='panel';
+   $('localPath').textContent='面板背景壁纸目录';
+  }else if(source==='directory'){
+   localHandle=handle;
+  if($('localMode').value==='fixed'){
+   $('localMode').value='folder';
+  }
+  $('localPath').textContent='目录：'+handle.name;
+  if($('localRemember').checked){
+   await rememberLocalHandle(handle);
+  }
+ }else{
+  $('localMode').value='fixed';
+  $('localPath').textContent=
+   '同目录：'+($('localFilename').value.trim()||'photo.jpg');
+ }
+ if(gen!==localGeneration)return;
+ localPreferences();
+ localStatus('正在连接本地图片…');
+ showMenu(false);
+ while(localBusy && gen===localGeneration){
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ if(gen!==localGeneration)return;
+ await scanLocal(true);
+ armLocalTimer();
+}
+
+async function chooseLocalDirectory(){
+ if(!window.showDirectoryPicker){
+  toast('当前浏览器不支持目录授权，请使用电脑版 Chrome 或 Edge',4500);
+  return;
+ }
+ try{
+  const handle=await window.showDirectoryPicker({
+   id:'stellar-portrait',
+   mode:'read'
+  });
+  await activateLocal('directory',handle);
+ }catch(err){
+  if(err.name!=='AbortError'){
+   localStatus('无法连接目录，请检查授权',true);
+   toast('目录读取失败，请检查浏览器权限');
+  }
+ }
+}
+
+async function startPanelWallpapers(){
+ await activateLocal('panel');
+}
+
+async function startFixedLocal(){
+ if(location.protocol==='file:'){
+  if(window.showDirectoryPicker){
+   toast('当前为本地文件模式，请选择 HTML 所在目录',4000);
+   return chooseLocalDirectory();
+  }
+  toast('请通过本地 HTTP 服务打开网页，或使用上传照片',4500);
+  return;
+ }
+ await activateLocal('fixed');
+}
+
+async function reconnectLocal(userAction=false){
+ try{
+  const handle=localHandle || await getRememberedHandle();
+  if(!handle){
+   if(userAction)await chooseLocalDirectory();
+   return;
+  }
+  localHandle=handle;
+  let permission=await handle.queryPermission({mode:'read'});
+  if(permission!=='granted' && userAction){
+   permission=await handle.requestPermission({mode:'read'});
+  }
+  if(permission==='granted'){
+   await activateLocal('directory',handle);
+  }else{
+   $('localPath').textContent='目录：'+handle.name;
+   localStatus('已记住目录，点击恢复目录授权',true);
+   if(userAction)toast('尚未获得目录读取权限');
+  }
+ }catch{
+  localStatus('请重新选择本地目录',true);
+ }
+}
+
+// 首页入口
+$('homeLocal').onclick=chooseLocalDirectory;
+$('homeFixed').onclick=startFixedLocal;
+$('homePanel').onclick=startPanelWallpapers;
+
+// 控制中心入口
+$('pickLocal').onclick=chooseLocalDirectory;
+$('fixedLocal').onclick=startFixedLocal;
+$('refreshLocal').onclick=()=>scanLocal(true);
+$('stopLocal').onclick=()=>stopLocalMonitoring();
+$('restoreLocal').onclick=()=>reconnectLocal(true);
+
+$('localInterval').oninput=()=>{
+ $('localIntervalVal').textContent=
+  $('localInterval').value+'秒';
+ localPreferences();
+ armLocalTimer();
+};
+
+$('localWatch').onchange=()=>{
+ localPreferences();
+ armLocalTimer();
+ if(localActive){
+  localStatus($('localWatch').checked
+   ? '自动监测已开启' : '自动监测已暂停');
+  if($('localWatch').checked)scanLocal(false);
+ }
+};
+
+$('localReplay').onchange=localPreferences;
+
+$('localRemember').onchange=async()=>{
+ localPreferences();
+ if(!$('localRemember').checked){
+  await rememberLocalHandle(null);
+ }else if(localHandle){
+  await rememberLocalHandle(localHandle);
+ }
+};
+
+$('localFilename').onchange=()=>{
+ localPreferences();
+ if(localActive && localSource==='fixed'){
+  $('localPath').textContent=
+   '同目录：'+$('localFilename').value.trim();
+  scanLocal(true);
+ }
+};
+
+$('localMode').onchange=async()=>{
+ const mode=$('localMode').value;
+ localPreferences();
+ if(mode==='panel'){
+  await startPanelWallpapers();
+ }else if(mode==='fixed'){
+  await startFixedLocal();
+ }else if(localActive && localSource==='directory'){
+  await scanLocal(true);
+ }else{
+  await chooseLocalDirectory();
+ }
+};
+
+// 手动添加照片时停止目录同步，避免覆盖手动相册
+$('file').addEventListener('change',e=>{
+ if(e.target.files.length && localActive){
+  stopLocalMonitoring(false);
+  localStatus('已切换到手动相册');
+ }
+},true);
+
+// 手动删除应用内照片时停止同步，不删除源文件
+$('remove').addEventListener('click',()=>{
+ if(localActive)stopLocalMonitoring(false);
+},true);
+
+// 回到网页时立即检查变化
+ document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden && localActive && $('localWatch').checked){
+  scanLocal(false);
+ }
+});
+
+// 清除原版存档时同步清除目录记忆
+const originalClearSave=$('clearSave').onclick;
+$('clearSave').onclick=async()=>{
+ const before=epoch;
+ await originalClearSave();
+ if(epoch!==before){
+  stopLocalMonitoring(false);
+  localHandle=null;
+  try{localStorage.removeItem(LOCAL_PREF_KEY)}catch{}
+  localStatus('目录记忆已清除');
+ }
+};
+
+// 初始化，先恢复原版设置，再连接本地图片
+async function initStellar31(){
+ $('file').disabled=true;
+ labels();
+ resize();
+ requestAnimationFrame(animate);
+ await restore();
+ const pref=readLocalPreferences();
+ // 内置壁纸默认读取面板的背景壁纸目录，无需用户先授权本地目录
+ if(!pref.source || pref.source==='panel'){
+  localSessionApproved=photos.every(p=>!!p.localKey);
+  await startPanelWallpapers();
+  return;
+ }
+ if(!pref.remember)return;
+
+ // 仅自动恢复之前已经启用的来源
+ localSessionApproved=photos.every(p=>!!p.localKey);
+ if(pref.source==='fixed'){
+  if(location.protocol!=='file:')await startFixedLocal();
+ }else if(pref.source==='directory'){
+  await reconnectLocal(false);
+ }
+}
+
+initStellar31();
+</script>
+</body>
+</html>

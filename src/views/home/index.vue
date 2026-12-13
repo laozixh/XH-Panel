@@ -233,21 +233,24 @@ const backgroundWebInteract = computed(() => panelState.panelConfig.backgroundWe
 // 静态图片层用模糊；视频层同模糊；网页层可单独关掉模糊
 const staticLayerFilter = computed(() => `blur(${backgroundBlurPx.value}px)`)
 const webLayerFilter = computed(() => (backgroundWebIgnoreBlur.value ? 'none' : `blur(${backgroundBlurPx.value}px)`))
-// 选中的动态背景还没配置地址时回退到静态图片，避免整块空白
+// 内置默认动态网页背景：用户没有配置背景包地址时直接使用，
+// 页面会自动读取面板「背景壁纸」上传目录里的图片。
+const BUILTIN_WEB_BACKGROUND_SRC = '/static/builtin-webbg/index.html'
+const effectiveBackgroundWebSrc = computed(() => backgroundWebSrc.value || BUILTIN_WEB_BACKGROUND_SRC)
+
 const showImageLayer = computed(() => (
   backgroundType.value === 0
   || (backgroundType.value === 1 && backgroundVideoSrc.value === '')
-  || (backgroundType.value === 2 && backgroundWebSrc.value === '')
 ))
-const showWebMask = computed(() => !(backgroundType.value === 2 && backgroundWebSrc.value !== '' && backgroundWebIgnoreMask.value))
+const showWebMask = computed(() => !(backgroundType.value === 2 && backgroundWebIgnoreMask.value))
 
 // 摸鱼模式：只有动态网页背景可用；状态存本地，刷新/重启后保持
 const SLACK_MODE_STORAGE_KEY = 'sp-slack-mode'
 const slackModeEnabled = ref(false)
-const slackModeAvailable = computed(() => backgroundType.value === 2 && backgroundWebSrc.value !== '')
+const slackModeAvailable = computed(() => backgroundType.value === 2)
 const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnabled.value)
 // 当前是否真的渲染了动态网页背景
-const isWebBackgroundRendered = computed(() => backgroundType.value === 2 && backgroundWebSrc.value !== '')
+const isWebBackgroundRendered = computed(() => backgroundType.value === 2)
 // 背景网页拿到交互权：摸鱼模式开启，或显式打开「允许与背景网页互动」
 const webPointerActive = computed(() => isWebBackgroundRendered.value && (slackModeActive.value || backgroundWebInteract.value))
 
@@ -3766,12 +3769,12 @@ onUnmounted(() => {
         aria-hidden="true"
       />
       <iframe
-        v-else-if="backgroundType === 2 && backgroundWebSrc !== ''"
+        v-else-if="backgroundType === 2"
         key="sp-bg-web"
         class="sp-wallpaper-web"
         :class="{ 'is-interactive': webPointerActive }"
         :style="{ filter: webLayerFilter }"
-        :src="backgroundWebSrc"
+        :src="effectiveBackgroundWebSrc"
         title=""
         aria-hidden="true"
         tabindex="-1"
@@ -5242,11 +5245,29 @@ onUnmounted(() => {
   visibility: hidden;
   pointer-events: none;
 }
-/* 互动模式 / 摸鱼模式：滚动容器不再吃事件，点击与滚轮直接落到下层 iframe 背景网页；
-   顶栏工具组单独放开，保证随时能进设置关掉开关，不会把用户困在互动态 */
-.sp-home.is-web-interactive .sp-scroll-stage {
+/* 互动模式：滚动容器的空白区域让位给下层 iframe 背景网页；
+   但导航图标、分组、搜索、顶栏工具等真实控件必须继续可点、可滚动。
+   摸鱼模式由上面的 is-slack-mode 整页隐藏，仍然完全交还背景网页。 */
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage {
   pointer-events: none;
 }
+/* pointer-events 不继承命中：容器设为 none 后，子元素需要单独放开。
+   这里按「可交互元素」批量放开，图标卡片之间/周围的空白仍然穿透到背景网页。 */
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage a,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage button,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage input,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage select,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage textarea,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage [role="button"],
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage [contenteditable="true"],
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage [tabindex]:not([tabindex="-1"]),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage .sp-item-anchor,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage .sp-catalog-dot,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage .sp-top-tool-group,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage .sp-top-tool-group * {
+  pointer-events: auto;
+}
+/* 顶栏工具组若在滚动容器之外（移动端浮层）也要保留，避免无法退出互动态 */
 .sp-home.is-web-interactive .sp-top-tool-group,
 .sp-home.is-web-interactive .sp-top-tool-group * {
   pointer-events: auto;

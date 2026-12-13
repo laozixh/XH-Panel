@@ -24,8 +24,8 @@ import (
 // WebBackground 动态网页背景。
 //
 // 面板本身只负责三件事：把用户给的网页包解开、落到 uploads 下可持久化的目录、
-// 让前端用 iframe 指向它。具体背景是 MoYu 锦鲤池塘还是别的 WebGL 页面都无所谓，
-// 只要包里有 index.html。
+// 让前端用 iframe 指向它。具体背景是什么页面都无所谓，包里有一个 html 入口即可；
+// 多个 html 时交给用户在界面上选，不再强制叫 index.html。
 //
 // 之所以不把背景包内置进镜像：这类资源往往是第三方作品，授权不明，
 // 内置会让仓库和镜像体积暴涨（单个池塘包就 60MB），升级也要跟着发版。
@@ -58,11 +58,21 @@ type webBackgroundMeta struct {
 	InstalledAt string `json:"installedAt"`
 	Size        int64  `json:"size"`
 	// Candidates 是压缩包里所有可当入口的 html 文件（相对路径）。
-	// 只有在没有 index.html、需要用户自己挑一个的时候才有值。
+	// 包里有多个 html 时始终返回，方便用户在列表里随时更换入口。
 	Candidates []string `json:"candidates,omitempty"`
 	// NeedEntry 为 true 表示还没定入口，前端要弹出选择框让用户选。
 	NeedEntry bool `json:"needEntry,omitempty"`
 }
+
+// webBackgroundAssetManifest 是安装时生成的同目录资源清单。
+// 浏览器不允许列出 HTTP 目录，网页背景（例如粒子人像页）想"自动识别同目录图片"
+// 只能读这份清单；放在包根目录，背景页用相对路径 fetch 即可。
+type webBackgroundAssetManifest struct {
+	Version int      `json:"version"`
+	Images  []string `json:"images"`
+}
+
+const webBackgroundAssetManifestFile = "assets-manifest.json"
 
 // sanitizeID 只允许安全字符，避免用 id 拼路径时被穿越。
 func sanitizeID(id string) string {
@@ -89,6 +99,14 @@ func readWebBackgroundMeta(dir string, userId uint) (webBackgroundMeta, bool) {
 		meta.Name = meta.ID
 	}
 
+	// 老包升级后可能没有资源清单，这里补一份，网页背景即可自动识别同目录图片
+	ensureAssetManifest(dir)
+
+	candidates := htmlCandidates(dir, 40)
+	if len(candidates) == 0 {
+		return meta, false
+	}
+
 	// 入口是否已经确定：meta.Entry 有值且文件真实存在
 	hasEntry := false
 	if meta.Entry != "" {
@@ -96,63 +114,28 @@ func readWebBackgroundMeta(dir string, userId uint) (webBackgroundMeta, bool) {
 			hasEntry = true
 		}
 	}
-	if !hasEntry {
-		// 常见情况：包里多套了一层目录
-		if found := findEntry(dir); found != "" {
-			meta.Entry = found
-			hasEntry = true
-		}
+	if !hasEntry && len(candidates) == 1 {
+		// 包里只有一个 html（哪怕不叫 index.html）就直接用它
+		meta.Entry = candidates[0]
+		hasEntry = true
 	}
-	if !hasEntry {
-		// 没有 index.html：把包里的 html 都列出来，等用户在界面上挑一个
-		candidates := htmlCandidates(dir, 40)
-		if len(candidates) == 0 {
-			return meta, false
-		}
-		meta.Entry = ""
+
+	// 多个 html 时始终给出候选列表，已选入口的也能在界面上"更换入口"
+	if len(candidates) > 1 {
 		meta.Candidates = candidates
-		meta.NeedEntry = true
-		meta.URL = ""
 	} else {
 		meta.Candidates = nil
+	}
+	if hasEntry {
 		meta.NeedEntry = false
 		meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userId), meta.ID, meta.Entry)
+	} else {
+		meta.Entry = ""
+		meta.NeedEntry = true
+		meta.URL = ""
 	}
 	meta.Size = dirSize(dir)
 	return meta, true
-}
-
-// findEntry 在 dir 里找 index.html，最多向下看两层（很多 zip 会带一层顶层目录）。
-func findEntry(dir string) string {
-	if ok, _ := cmn.PathExists(filepath.Join(dir, "index.html")); ok {
-		return "index.html"
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return ""
-	}
-	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		child := filepath.Join(dir, e.Name())
-		if ok, _ := cmn.PathExists(filepath.Join(child, "index.html")); ok {
-			return e.Name() + "/index.html"
-		}
-		subs, err := os.ReadDir(child)
-		if err != nil {
-			continue
-		}
-		for _, s := range subs {
-			if !s.IsDir() {
-				continue
-			}
-			if ok, _ := cmn.PathExists(filepath.Join(child, s.Name(), "index.html")); ok {
-				return e.Name() + "/" + s.Name() + "/index.html"
-			}
-		}
-	}
-	return ""
 }
 
 // isHTMLFile 判断文件名是不是 html 页面。
@@ -211,6 +194,42 @@ func htmlCandidates(dir string, limit int) []string {
 		return out[i] < out[j]
 	})
 	return out
+}
+
+// ensureAssetManifest 在网页背景包根目录生成同目录图片清单。
+// 浏览器不能列出 HTTP 目录，背景页想自动识别同目录图片只能读这份 json；
+// 已经安装过的旧包在列表刷新时也会自动补上，无需用户重新上传。
+func ensureAssetManifest(dir string) {
+	root := filepath.Clean(dir)
+	manifestPath := filepath.Join(root, webBackgroundAssetManifestFile)
+
+	images := []string{}
+	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err != nil || info == nil || info.IsDir() {
+			return nil
+		}
+		rel, relErr := filepath.Rel(root, p)
+		if relErr != nil {
+			return nil
+		}
+		rel = filepath.ToSlash(rel)
+		if rel == webBackgroundAssetManifestFile || strings.Count(rel, "/") > 2 {
+			return nil
+		}
+		switch strings.ToLower(path.Ext(rel)) {
+		case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp":
+			images = append(images, rel)
+		}
+		return nil
+	})
+	sort.Strings(images)
+
+	manifest := webBackgroundAssetManifest{Version: 1, Images: images}
+	if b, err := json.MarshalIndent(manifest, "", "  "); err == nil {
+		if old, readErr := os.ReadFile(manifestPath); readErr != nil || string(old) != string(b) {
+			_ = os.WriteFile(manifestPath, b, 0o644)
+		}
+	}
 }
 
 func dirSize(dir string) int64 {
@@ -324,22 +343,26 @@ func installZipFile(userId uint, zipPath string, name string, source string) (we
 		InstalledAt: time.Now().Format("2006-01-02 15:04:05"),
 	}
 
-	entry := findEntry(dest)
-	if entry == "" {
-		candidates := htmlCandidates(dest, 40)
-		if len(candidates) == 0 {
-			_ = os.RemoveAll(dest)
-			return webBackgroundMeta{}, fmt.Errorf("压缩包里没有找到 html 页面")
-		}
-		meta.Candidates = candidates
-		meta.NeedEntry = true
-	} else {
+	// 扫描包里所有 html：只有一个就直接当入口（叫什么名字都行），
+	// 多个则把候选交给前端让用户挑/随时更换，不再强制 index.html。
+	candidates := htmlCandidates(dest, 40)
+	if len(candidates) == 0 {
+		_ = os.RemoveAll(dest)
+		return webBackgroundMeta{}, fmt.Errorf("压缩包里没有找到 html 页面")
+	}
+	if len(candidates) == 1 {
+		entry := candidates[0]
 		if err := flattenEntry(dest, entry); err != nil {
 			_ = os.RemoveAll(dest)
 			return webBackgroundMeta{}, err
 		}
-		meta.Entry = "index.html"
+		meta.Entry = path.Base(entry)
+	} else {
+		meta.Candidates = candidates
+		meta.NeedEntry = true
 	}
+	// 生成同目录图片清单，供背景页自动识别图片
+	ensureAssetManifest(dest)
 	writeMetaFile(dest, meta)
 
 	if !meta.NeedEntry {
@@ -581,10 +604,9 @@ func (a *WebBackground) Install(c *gin.Context) {
 	apiReturn.SuccessData(c, meta)
 }
 
-// SetEntry 给一个还没定入口的网页背景指定入口 html。
+// SetEntry 给网页背景指定/更换入口 html。
 //
-// 用途：压缩包里没有 index.html（或者用户想换成包里的另一个 html），
-// 由前端弹出候选列表让用户选，选中的相对路径交给这里落盘。
+// 用途：安装时包里有多个 html 让用户选；已安装的包也可以随时换成另一个入口。
 func (a *WebBackground) SetEntry(c *gin.Context) {
 	userInfo, _ := base.GetCurrentUserInfo(c)
 	req := struct {
@@ -631,11 +653,10 @@ func (a *WebBackground) SetEntry(c *gin.Context) {
 		return
 	}
 	meta.Entry = rel
-	meta.Candidates = nil
 	meta.NeedEntry = false
 	writeMetaFile(dir, meta)
-	meta.URL = fmt.Sprintf("%s/%s/%s", webBackgroundURLPrefix(userInfo.ID), meta.ID, meta.Entry)
-	meta.Size = dirSize(dir)
+	// 重新读一次：多 html 的包会把候选列表带回去，前端可继续"更换入口"
+	meta, _ = readWebBackgroundMeta(dir, userInfo.ID)
 	apiReturn.SuccessData(c, meta)
 }
 

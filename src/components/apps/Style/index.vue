@@ -63,6 +63,15 @@ const webBgInstalling = ref(false)
 const webBgUrl = ref('')
 const webBackgroundUploadAction = uploadAction
 
+// 包里有多个 html 时的入口选择 / 更换
+const webBgEntryPickerShow = ref(false)
+const webBgEntrySaving = ref(false)
+const webBgEntryTarget = ref<WebBackgroundMeta | null>(null)
+const webBgEntryValue = ref('')
+const webBgEntryOptions = computed(() =>
+  (webBgEntryTarget.value?.candidates || []).map(entry => ({ label: entry, value: entry })),
+)
+
 function webBackgroundErrorMessage(error: unknown) {
   return error instanceof Error && error.message ? error.message : t('common.failed')
 }
@@ -91,16 +100,66 @@ function isWebBackgroundActive(bg: WebBackgroundMeta) {
   return current !== '' && current === bg.url
 }
 
+function openWebBackgroundEntryPicker(bg: WebBackgroundMeta) {
+  if (!Array.isArray(bg.candidates) || bg.candidates.length === 0) {
+    ms.warning(t('apps.baseSettings.webBackgroundNoHtmlEntry'))
+    return
+  }
+  webBgEntryTarget.value = bg
+  webBgEntryValue.value = bg.entry || bg.candidates[0]
+  webBgEntryPickerShow.value = true
+}
+
+function useBuiltinWebBackground() {
+  panelState.panelConfig.backgroundWebSrc = ''
+  panelState.panelConfig.backgroundType = 2
+  panelState.panelConfig.cleanCanvasMode = false
+  ms.success(t('common.success'))
+}
+
 function useWebBackground(bg: WebBackgroundMeta) {
+  if (bg.needEntry || !bg.url) {
+    openWebBackgroundEntryPicker(bg)
+    return
+  }
   panelState.panelConfig.backgroundWebSrc = bg.url
   panelState.panelConfig.backgroundType = 2
   panelState.panelConfig.cleanCanvasMode = false
   ms.success(t('common.success'))
 }
 
+async function confirmWebBackgroundEntry() {
+  const target = webBgEntryTarget.value
+  const entry = webBgEntryValue.value
+  if (!target || !entry || webBgEntrySaving.value)
+    return
+  webBgEntrySaving.value = true
+  try {
+    const res = await setEntry<WebBackgroundMeta>(target.id, entry)
+    if (res.code !== 0 || !res.data) {
+      ms.error(res.msg || t('common.failed'))
+      return
+    }
+    const updated = res.data
+    const previousUrl = target.url
+    webBgList.value = webBgList.value.map(item => (item.id === updated.id ? updated : item))
+    // 正在使用的背景换了入口，同步刷新 iframe 地址
+    if (panelState.panelConfig.backgroundWebSrc === previousUrl)
+      panelState.panelConfig.backgroundWebSrc = updated.url
+    webBgEntryPickerShow.value = false
+    ms.success(t('common.success'))
+  }
+  catch (error) {
+    ms.error(webBackgroundErrorMessage(error))
+  }
+  finally {
+    webBgEntrySaving.value = false
+  }
+}
+
 async function applyInstalledBackground(meta: WebBackgroundMeta) {
-  // 包里没有 index.html 时后端会返回候选入口，先自动选第一个，用户可在包里换
-  if (meta.needEntry && Array.isArray(meta.candidates) && meta.candidates.length > 0) {
+  // 只有一个 html（名字随意）直接用；多个 html 时交给用户选入口
+  if (meta.needEntry && Array.isArray(meta.candidates) && meta.candidates.length === 1) {
     const candidate = meta.candidates[0]
     try {
       const res = await setEntry<WebBackgroundMeta>(meta.id, candidate)
@@ -114,6 +173,10 @@ async function applyInstalledBackground(meta: WebBackgroundMeta) {
     }
   }
   webBgList.value = [meta, ...webBgList.value.filter(item => item.id !== meta.id)]
+  if (meta.needEntry && Array.isArray(meta.candidates) && meta.candidates.length > 1) {
+    openWebBackgroundEntryPicker(meta)
+    return
+  }
   useWebBackground(meta)
 }
 
@@ -902,8 +965,22 @@ onBeforeUnmount(() => {
               <div class="sp-webbg-meta">
                 <span class="sp-webbg-name">{{ bg.name }}</span>
                 <span class="sp-webbg-date">{{ bg.installedAt }}</span>
+                <span v-if="bg.needEntry" class="sp-webbg-entry-hint">
+                  {{ $t('apps.baseSettings.webBackgroundNeedEntry') }}
+                </span>
+                <span v-else-if="bg.entry" class="sp-webbg-entry-hint">
+                  {{ bg.entry }}
+                </span>
               </div>
               <div class="sp-webbg-actions">
+                <NButton
+                  v-if="bg.candidates && bg.candidates.length > 1"
+                  size="tiny"
+                  quaternary
+                  @click="openWebBackgroundEntryPicker(bg)"
+                >
+                  {{ $t('apps.baseSettings.webBackgroundChangeEntry') }}
+                </NButton>
                 <NButton
                   size="tiny"
                   secondary
@@ -946,6 +1023,25 @@ onBeforeUnmount(() => {
                 {{ $t('apps.baseSettings.webBackgroundUpload') }}
               </NButton>
             </NUpload>
+          </div>
+
+          <div class="sp-setting-row mt-3">
+            <div class="sp-row-meta">
+              <div class="sp-row-label">
+                {{ $t('apps.baseSettings.webBackgroundBuiltin') }}
+              </div>
+              <div class="sp-row-hint">
+                {{ $t('apps.baseSettings.webBackgroundBuiltinHint') }}
+              </div>
+            </div>
+            <NButton
+              size="small"
+              secondary
+              :type="!panelState.panelConfig.backgroundWebSrc ? 'primary' : 'default'"
+              @click="useBuiltinWebBackground"
+            >
+              {{ !panelState.panelConfig.backgroundWebSrc ? $t('apps.baseSettings.webBackgroundInUse') : $t('apps.baseSettings.webBackgroundUseBuiltin') }}
+            </NButton>
           </div>
 
           <div class="sp-setting-row mt-3">
@@ -1448,6 +1544,29 @@ onBeforeUnmount(() => {
               </button>
             </NGridItem>
           </NGrid>
+        </div>
+      </div>
+    </RoundCardModal>
+
+    <!-- 多 HTML 背景包：选择 / 更换入口页面 -->
+    <RoundCardModal v-model:show="webBgEntryPickerShow" style="max-width: 520px; width: 92vw;" size="small" :title="$t('apps.baseSettings.webBackgroundChooseEntry')">
+      <div class="sp-webbg-entry-body">
+        <p class="text-xs" style="color: var(--sp-ink-muted); margin-bottom: 12px;">
+          {{ $t('apps.baseSettings.webBackgroundChooseEntryHint') }}
+        </p>
+        <NSelect
+          v-model:value="webBgEntryValue"
+          size="small"
+          :options="webBgEntryOptions"
+          :placeholder="$t('apps.baseSettings.webBackgroundEntryLabel')"
+        />
+        <div class="flex justify-end" style="gap: 8px; margin-top: 16px;">
+          <NButton size="small" @click="webBgEntryPickerShow = false">
+            {{ $t('common.cancel') }}
+          </NButton>
+          <NButton size="small" type="primary" :loading="webBgEntrySaving" @click="confirmWebBackgroundEntry">
+            {{ $t('common.confirm') }}
+          </NButton>
         </div>
       </div>
     </RoundCardModal>
@@ -1989,6 +2108,15 @@ onBeforeUnmount(() => {
 .sp-webbg-date {
   font-size: 11px;
   color: var(--sp-ink-secondary);
+}
+
+.sp-webbg-entry-hint {
+  font-size: 11px;
+  color: var(--sp-ink-muted);
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sp-webbg-actions {
