@@ -171,22 +171,6 @@
 
 An open-source **Manifest V3** companion extension built for self-hosted XH-Panel instances — zero telemetry, zero relay servers, communicating directly between your browser and your own server.
 
-<table>
-  <tr>
-    <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-quick-add-en.png" width="100%" alt="XH-Panel Extension Quick Add (Light)" /><br />
-      <sub>Quick Add (Website Nav / Webpages + Auto Favicon)</sub>
-    </td>
-    <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-duplicate-dark-en.png" width="100%" alt="XH-Panel Extension Duplicate Check (Dark)" /><br />
-      <sub>Smart Deduplication (Dark Sync + Inline Group Hint)</sub>
-    </td>
-    <td width="33.3%" align="center">
-      <img src="./doc/images/extension/ext-sync-bookmarks-en.png" width="100%" alt="XH-Panel Extension Sync Bookmarks" /><br />
-      <sub>Sync Bookmarks (Auto-Merged Folders & Skip Existing)</sub>
-    </td>
-  </tr>
-</table>
 
 ### Key Capabilities
 
@@ -325,7 +309,7 @@ Open `http://[YOUR_SERVER_IP]:3005` in your browser:
 
 ## ❤️ Credits
 
-- Built upon open-source [Sun-Panel v1.3.0](https://github.com/hslr-s/sun-panel) — huge thanks to the original author!
+- Built upon open-source [Sun-Panel v1.3.0](https://github.com/hslr-s/sun-panel),[AnGe-Panel v2.5.2](https://github.com/liandu2024/AnGe-Panel) — huge thanks to the original author!
 - Online icon search powered by [igoutu.cn](https://igoutu.cn/icons) and [Iconify](https://iconify.design/).
 
 ---
