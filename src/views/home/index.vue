@@ -287,6 +287,35 @@ function forwardWebPointer(event: PointerEvent) {
   }
 }
 
+function onDocumentPointerMove(event: PointerEvent) {
+  forwardWebPointer(event)
+}
+
+function onDocumentClick(event: MouseEvent) {
+  const win = getWebBackgroundWindow()
+  if (!win)
+    return
+
+  // 点在背景网页自己的控件上时，只让网页层响应，避免同时触发下层图标的设置窗。
+  // 同源背景页可以直接命中其 DOM；跨域页无法读取，退化为两层都响应。
+  try {
+    const target = win.document?.elementFromPoint?.(event.clientX, event.clientY)
+    const isWebControl = target
+      && target !== win.document.body
+      && target !== win.document.documentElement
+      && target.closest('button, a, input, select, textarea, [role="button"], label')
+    if (isWebControl) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }
+  catch {
+    // 跨域背景页读不到内部 DOM，保持原有双层点击行为
+  }
+
+  forwardWebClick(event)
+}
+
 function forwardWebClick(event: MouseEvent) {
   const win = getWebBackgroundWindow()
   if (!win)
@@ -310,6 +339,30 @@ function forwardWebClick(event: MouseEvent) {
     // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
   }
 }
+
+// 文档级捕获：teleport 到 body 的设置弹窗里的点击/移动也要转发给背景网页
+let globalWebListenersBound = false
+function bindGlobalWebListeners() {
+  if (globalWebListenersBound)
+    return
+  document.addEventListener('pointermove', onDocumentPointerMove, true)
+  document.addEventListener('click', onDocumentClick, true)
+  globalWebListenersBound = true
+}
+function unbindGlobalWebListeners() {
+  if (!globalWebListenersBound)
+    return
+  document.removeEventListener('pointermove', onDocumentPointerMove, true)
+  document.removeEventListener('click', onDocumentClick, true)
+  globalWebListenersBound = false
+}
+watch([backgroundWebOnTop, isWebBackgroundRendered], ([onTop, rendered]) => {
+  if (onTop && rendered)
+    bindGlobalWebListeners()
+  else
+    unbindGlobalWebListeners()
+}, { immediate: true })
+onUnmounted(unbindGlobalWebListeners)
 
 onMounted(() => {
   try {
@@ -3799,8 +3852,6 @@ onUnmounted(() => {
   <div
     class="sp-home"
     :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-web-on-top': backgroundWebOnTop }]"
-    @pointermove="forwardWebPointer"
-    @click="forwardWebClick"
   >
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}
