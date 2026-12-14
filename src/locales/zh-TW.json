@@ -210,7 +210,7 @@
       "webBackgroundWheelOnIcons": "滾輪控制圖標層",
       "webBackgroundWheelOnIconsHint": "開啟後滑鼠滾輪統一用於捲動圖標列表，背景網頁不再搶滾輪。",
       "webBackgroundOnTop": "滑鼠同步控制背景",
-      "webBackgroundOnTopHint": "開啟後操作圖標的同時，動態網頁（如粒子特效）也會跟隨滑鼠移動；圖標點擊與捲動不受影響。",
+      "webBackgroundOnTopHint": "開啟後圖標仍可點擊，空白區域的點擊與滾輪交給背景網頁；滑鼠在圖標上時粒子背景也會跟隨移動。",
       "wallpaper": "桌布",
       "wallpaperTextColor": "桌布文字顏色",
       "webpageListGap": "網頁列表行間距",

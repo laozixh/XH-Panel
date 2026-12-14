@@ -253,8 +253,13 @@ const slackModeAvailable = computed(() => backgroundType.value === 2)
 const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnabled.value)
 // 当前是否真的渲染了动态网页背景
 const isWebBackgroundRendered = computed(() => backgroundType.value === 2)
-// 背景网页拿到交互权：摸鱼模式开启，或显式打开「允许与背景网页互动」
-const webPointerActive = computed(() => isWebBackgroundRendered.value && (slackModeActive.value || backgroundWebInteract.value))
+// 背景网页拿到交互权：摸鱼模式、「允许与背景网页互动」，或「鼠标同步控制背景」。
+// 后两者都保留图标可点：空白区域的点击/滚轮落到 iframe，图标区域仍由面板控件接管。
+const webPointerActive = computed(() => isWebBackgroundRendered.value && (
+  slackModeActive.value
+  || backgroundWebInteract.value
+  || backgroundWebOnTop.value
+))
 
 // 动态网页 iframe 引用：用于把滚轮/指针位置转发给背景页
 const webBackgroundFrameRef = ref<HTMLIFrameElement | null>(null)
@@ -3811,7 +3816,7 @@ onUnmounted(() => {
 <template>
   <div
     class="sp-home"
-    :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-web-on-top': backgroundWebOnTop }]"
+    :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive }]"
     @pointermove="forwardWebPointer"
   >
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
@@ -3847,7 +3852,7 @@ onUnmounted(() => {
         ref="webBackgroundFrameRef"
         key="sp-bg-web"
         class="sp-wallpaper-web"
-        :class="{ 'is-interactive': webPointerActive, 'is-on-top': backgroundWebOnTop }"
+        :class="{ 'is-interactive': webPointerActive }"
         :style="{ filter: webLayerFilter }"
         :src="effectiveBackgroundWebSrc"
         @load="onWebBackgroundFrameLoad"
@@ -5286,14 +5291,6 @@ onUnmounted(() => {
 }
 .sp-wallpaper-web.is-interactive {
   pointer-events: auto;
-}
-/* 网页层置顶：只负责显示与粒子动画，鼠标事件穿透到图标层 */
-.sp-wallpaper-web.is-on-top {
-  z-index: 9999;
-  pointer-events: none;
-}
-.sp-home.is-web-on-top .sp-slack-toggle {
-  z-index: 10001;
 }
 /* 摸鱼模式开关：固定右下，仅动态网页背景出现 */
 .sp-slack-toggle {

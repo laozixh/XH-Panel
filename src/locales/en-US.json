@@ -210,7 +210,7 @@
       "webBackgroundWheelOnIcons": "Wheel scrolls icon layer",
       "webBackgroundWheelOnIconsHint": "When enabled, the mouse wheel always scrolls the icon list instead of the background page.",
       "webBackgroundOnTop": "Sync mouse with background",
-      "webBackgroundOnTopHint": "While you use the icons, the background page (e.g. particles) also follows the cursor; icon clicks and scrolling stay intact.",
+      "webBackgroundOnTopHint": "Icons stay clickable; clicks and wheel on empty areas go to the background page, and particles follow the cursor even over icons.",
       "wallpaper": "Wallpaper",
       "wallpaperTextColor": "Wallpaper text color",
       "webpageListGap": "Bookmark row gap",

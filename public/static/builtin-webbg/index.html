@@ -364,9 +364,12 @@ function drawSky(t,dt){
  sky.globalAlpha=1;sky.fillStyle=$('background').value;sky.fillRect(0,0,W,H);
  const haze=(x,y,r,color)=>{const g=sky.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');sky.fillStyle=g;sky.fillRect(0,0,W,H)};
  haze(W*(.23+.07*S(t*.08)),H*.29,L*.53,'#2456b84a');haze(W*.78,H*(.72+.08*C(t*.08)),L*.52,'#7434ac42');
- const light=N('light')/100;parX+=(mouseX-parX)*.06;parY+=(mouseY-parY)*.06;
+ const light=N('light')/100;parX+=(mouseX-parX)*.12;parY+=(mouseY-parY)*.12;
+ // 鼠标附近加一层光晕，让"跟随"肉眼可见（父面板转发坐标时同样生效）
+ if(Math.abs(mouseX)>.01||Math.abs(mouseY)>.01)
+  haze(W*(mouseX+.5),H*(mouseY+.5),L*.26,'#7fb4ff2e');
  for(const s of stars){s.x=(s.x+dt*(1+s.z*5))%W;s.y=(s.y+dt*(.3+s.z))%H;
-  const a=.58+.42*S(s.a+t*s.v),r=.45+s.z*1.65,x=s.x+parX*s.z*15,y=s.y+parY*s.z*15;
+  const a=.58+.42*S(s.a+t*s.v),r=.45+s.z*1.65,x=s.x+parX*s.z*48,y=s.y+parY*s.z*48;
   sky.globalAlpha=clamp(a*light);sky.fillStyle=s.z>.6?'#c9ddff':'#b5b9e7';sky.fillRect(x,y,r,r);
   if(s.z>.85&&a>.8){sky.globalAlpha*=.5;sky.fillRect(x-4,y,9,.7);sky.fillRect(x,y-4,.7,9)}
  }

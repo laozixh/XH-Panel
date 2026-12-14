@@ -210,7 +210,7 @@
       "webBackgroundWheelOnIcons": "滚轮控制图标层",
       "webBackgroundWheelOnIconsHint": "开启后鼠标滚轮统一用于滚动图标列表，背景网页不再抢滚轮。",
       "webBackgroundOnTop": "鼠标同步控制背景",
-      "webBackgroundOnTopHint": "开启后操作图标的同时，动态网页（如粒子特效）也会跟随鼠标移动；图标点击与滚动不受影响。",
+      "webBackgroundOnTopHint": "开启后图标仍可点击，空白区域的点击与滚轮交给背景网页；鼠标在图标上时粒子背景也会跟随移动。",
       "wallpaper": "壁纸",
       "wallpaperTextColor": "壁纸态文字颜色",
       "webpageListGap": "网页列表行间距",
