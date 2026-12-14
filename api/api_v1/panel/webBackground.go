@@ -697,3 +697,109 @@ func (a *WebBackground) Delete(c *gin.Context) {
 	}
 	apiReturn.Success(c)
 }
+
+// builtinWebBackgroundSettingsPath 是内置「星辰人像」壁纸的设置文件。
+// 放在面板 data/runtime 下而不是浏览器 IndexedDB：换浏览器、清缓存、换设备后设置都不丢。
+func builtinWebBackgroundSettingsPath() string {
+	dataDir := strings.TrimSpace(global.DataDir)
+	if dataDir == "" {
+		dataDir = "."
+	}
+	return filepath.Join(dataDir, "runtime", "builtin-web-background-settings.json")
+}
+
+// GetBuiltinSettings 读取内置网页壁纸的共享设置。
+func (a *WebBackground) GetBuiltinSettings(c *gin.Context) {
+	values := map[string]interface{}{}
+	if b, err := os.ReadFile(builtinWebBackgroundSettingsPath()); err == nil {
+		var stored map[string]interface{}
+		if json.Unmarshal(b, &stored) == nil && stored != nil {
+			values = stored
+		}
+	}
+	apiReturn.SuccessData(c, gin.H{"values": values})
+}
+
+// SaveBuiltinSettings 保存内置网页壁纸的共享设置，写入 data/runtime，跨浏览器生效。
+func (a *WebBackground) SaveBuiltinSettings(c *gin.Context) {
+	req := struct {
+		Values map[string]interface{} `json:"values"`
+	}{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apiReturn.ErrorParamFomat(c, err.Error())
+		return
+	}
+	if req.Values == nil {
+		apiReturn.ErrorParamFomat(c, "values 不能为空")
+		return
+	}
+
+	clean := make(map[string]interface{}, len(req.Values))
+	for key, raw := range req.Values {
+		// 设置项都是页面控件 id，限制键名避免写入意外内容
+		if key == "" || len(key) > 64 {
+			continue
+		}
+		valid := true
+		for _, r := range key {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+				valid = false
+				break
+			}
+		}
+		if !valid {
+			continue
+		}
+		switch v := raw.(type) {
+		case bool:
+			clean[key] = v
+		case float64:
+			clean[key] = v
+		case string:
+			if len(v) > 200 {
+				v = v[:200]
+			}
+			clean[key] = v
+		default:
+			continue
+		}
+	}
+	if len(clean) == 0 {
+		apiReturn.ErrorParamFomat(c, "没有可保存的设置")
+		return
+	}
+
+	payload, err := json.MarshalIndent(clean, "", "  ")
+	if err != nil {
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	target := builtinWebBackgroundSettingsPath()
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".builtin-webbg-*.tmp")
+	if err != nil {
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	tmpName := tmp.Name()
+	if _, err := tmp.Write(payload); err != nil {
+		tmp.Close()
+		_ = os.Remove(tmpName)
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		_ = os.Remove(tmpName)
+		apiReturn.Error(c, err.Error())
+		return
+	}
+	apiReturn.SuccessData(c, gin.H{"values": clean})
+}

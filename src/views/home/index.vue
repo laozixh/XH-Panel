@@ -230,6 +230,8 @@ const backgroundWebSrc = computed(() => String(panelState.panelConfig.background
 const backgroundWebIgnoreBlur = computed(() => panelState.panelConfig.backgroundWebIgnoreBlur === true)
 const backgroundWebIgnoreMask = computed(() => panelState.panelConfig.backgroundWebIgnoreMask === true)
 const backgroundWebInteract = computed(() => panelState.panelConfig.backgroundWebInteract === true)
+const backgroundWebWheelOnIcons = computed(() => panelState.panelConfig.backgroundWebWheelOnIcons === true)
+const backgroundWebOnTop = computed(() => panelState.panelConfig.backgroundWebOnTop === true)
 // 静态图片层用模糊；视频层同模糊；网页层可单独关掉模糊
 const staticLayerFilter = computed(() => `blur(${backgroundBlurPx.value}px)`)
 const webLayerFilter = computed(() => (backgroundWebIgnoreBlur.value ? 'none' : `blur(${backgroundBlurPx.value}px)`))
@@ -253,6 +255,74 @@ const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnab
 const isWebBackgroundRendered = computed(() => backgroundType.value === 2)
 // 背景网页拿到交互权：摸鱼模式开启，或显式打开「允许与背景网页互动」
 const webPointerActive = computed(() => isWebBackgroundRendered.value && (slackModeActive.value || backgroundWebInteract.value))
+
+// 动态网页 iframe 引用：用于把滚轮/指针位置转发给背景页
+const webBackgroundFrameRef = ref<HTMLIFrameElement | null>(null)
+let webFrameWheelHandler: ((event: WheelEvent) => void) | null = null
+
+function unbindWebFrameWheel() {
+  if (!webFrameWheelHandler)
+    return
+  try {
+    webBackgroundFrameRef.value?.contentWindow?.removeEventListener('wheel', webFrameWheelHandler, true)
+  }
+  catch {
+    // 跨域背景页无法解绑，页面卸载时随 iframe 一起销毁
+  }
+  webFrameWheelHandler = null
+}
+
+function bindWebFrameWheel() {
+  unbindWebFrameWheel()
+  const win = webBackgroundFrameRef.value?.contentWindow
+  const stage = scrollContainerRef.value
+  if (!backgroundWebWheelOnIcons.value || !isWebBackgroundRendered.value || !win || !stage)
+    return
+  // iframe 同源时直接在其捕获阶段接管滚轮，转给面板滚动容器
+  const handler = (event: WheelEvent) => {
+    event.preventDefault()
+    stage.scrollTop += event.deltaY
+  }
+  try {
+    win.addEventListener('wheel', handler, { capture: true, passive: false })
+    webFrameWheelHandler = handler
+  }
+  catch {
+    // 跨域背景页无法接管，此时用户仍可在图标上滚动
+  }
+}
+
+function onWebBackgroundFrameLoad() {
+  nextTick(bindWebFrameWheel)
+}
+
+function forwardWebPointer(event: PointerEvent) {
+  if (!backgroundWebOnTop.value || !isWebBackgroundRendered.value)
+    return
+  const win = webBackgroundFrameRef.value?.contentWindow
+  if (!win)
+    return
+  try {
+    win.postMessage({ type: 'sp-web-bg-pointer', x: event.clientX, y: event.clientY }, '*')
+  }
+  catch {
+    // 跨域 postMessage 不会抛错，这里只兜底
+  }
+  try {
+    // 同源包可让页面自身的 pointermove 监听器也收到，粒子才能跟随鼠标
+    win.dispatchEvent(new PointerEvent('pointermove', {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      bubbles: true,
+    }))
+  }
+  catch {
+    // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
+  }
+}
+
+watch([backgroundWebWheelOnIcons, isWebBackgroundRendered], () => nextTick(bindWebFrameWheel))
+onUnmounted(unbindWebFrameWheel)
 
 onMounted(() => {
   try {
@@ -3739,7 +3809,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="sp-home" :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive }]">
+  <div
+    class="sp-home"
+    :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-web-on-top': backgroundWebOnTop }]"
+    @pointermove="forwardWebPointer"
+  >
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}
     </a>
@@ -3770,11 +3844,13 @@ onUnmounted(() => {
       />
       <iframe
         v-else-if="backgroundType === 2"
+        ref="webBackgroundFrameRef"
         key="sp-bg-web"
         class="sp-wallpaper-web"
-        :class="{ 'is-interactive': webPointerActive }"
+        :class="{ 'is-interactive': webPointerActive, 'is-on-top': backgroundWebOnTop }"
         :style="{ filter: webLayerFilter }"
         :src="effectiveBackgroundWebSrc"
+        @load="onWebBackgroundFrameLoad"
         title=""
         aria-hidden="true"
         tabindex="-1"
@@ -5210,6 +5286,14 @@ onUnmounted(() => {
 }
 .sp-wallpaper-web.is-interactive {
   pointer-events: auto;
+}
+/* 网页层置顶：只负责显示与粒子动画，鼠标事件穿透到图标层 */
+.sp-wallpaper-web.is-on-top {
+  z-index: 9999;
+  pointer-events: none;
+}
+.sp-home.is-web-on-top .sp-slack-toggle {
+  z-index: 10001;
 }
 /* 摸鱼模式开关：固定右下，仅动态网页背景出现 */
 .sp-slack-toggle {

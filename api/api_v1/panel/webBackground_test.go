@@ -2,10 +2,17 @@ package panel
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+
+	"sun-panel/global"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestEnsureAssetManifest(t *testing.T) {
@@ -51,5 +58,49 @@ func TestHtmlCandidatesPrefersIndex(t *testing.T) {
 	want := []string{"index.html", "home.html", "sub/other.htm"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("unexpected candidates: %v", got)
+	}
+}
+
+func TestBuiltinSettingsPersistInDataDir(t *testing.T) {
+	tmp := t.TempDir()
+	oldDataDir := global.DataDir
+	global.DataDir = tmp
+	t.Cleanup(func() { global.DataDir = oldDataDir })
+
+	api := WebBackground{}
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(
+		`{"values":{"textSize":"37","slide":true,"bad key":"ignore"}}`))
+	c.Request.Header.Set("Content-Type", "application/json")
+	api.SaveBuiltinSettings(c)
+	if w.Code != http.StatusOK {
+		t.Fatalf("save status %d body %s", w.Code, w.Body.String())
+	}
+	if _, err := os.Stat(builtinWebBackgroundSettingsPath()); err != nil {
+		t.Fatalf("settings file not written: %v", err)
+	}
+
+	w2 := httptest.NewRecorder()
+	c2, _ := gin.CreateTestContext(w2)
+	c2.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
+	api.GetBuiltinSettings(c2)
+	if w2.Code != http.StatusOK {
+		t.Fatalf("get status %d body %s", w2.Code, w2.Body.String())
+	}
+	var resp struct {
+		Code int `json:"code"`
+		Data struct {
+			Values map[string]interface{} `json:"values"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w2.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("bad response json: %v", err)
+	}
+	if resp.Code != 0 || resp.Data.Values["textSize"] != "37" || resp.Data.Values["slide"] != true {
+		t.Fatalf("unexpected settings response: %s", w2.Body.String())
+	}
+	if _, ok := resp.Data.Values["bad key"]; ok {
+		t.Fatalf("invalid key should be rejected: %s", w2.Body.String())
 	}
 }

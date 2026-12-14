@@ -144,6 +144,8 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     backgroundWebIgnoreBlur: false,
     backgroundWebIgnoreMask: false,
     backgroundWebInteract: false,
+    backgroundWebWheelOnIcons: false,
+    backgroundWebOnTop: false,
 
     // Spacing (px)
     searchToBelowGapPx: 35,

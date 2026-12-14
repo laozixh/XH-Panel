@@ -15,5 +15,7 @@ func InitWebBackground(router *gin.RouterGroup) {
 		r.POST("/panel/webBackground/install", webBackground.Install)
 		r.POST("/panel/webBackground/setEntry", webBackground.SetEntry)
 		r.POST("/panel/webBackground/delete", webBackground.Delete)
+		r.POST("/panel/webBackground/builtinSettings/get", webBackground.GetBuiltinSettings)
+		r.POST("/panel/webBackground/builtinSettings/save", webBackground.SaveBuiltinSettings)
 	}
 }

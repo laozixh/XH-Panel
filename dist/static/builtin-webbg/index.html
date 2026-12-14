@@ -674,21 +674,55 @@ function database(){
  }).catch(e=>{dbPromise=null;throw e});return dbPromise;
 }
 async function transaction(mode,action){
- const db=await database();return new Promise((resolve,reject)=>{
-  const tx=db.transaction('archive',mode),store=tx.objectStore('archive');let result;
-  tx.oncomplete=()=>resolve(typeof result==='function'?result():result);
-  tx.onabort=()=>reject(tx.error||new Error('事务中止'));tx.onerror=()=>reject(tx.error);
-  try{result=action(store)}catch(e){tx.abort();reject(e)}
+ // 某些浏览器在 iframe 中会永久挂起 IndexedDB 打开请求；
+ // 加超时保证设置保存/恢复不被卡住，面板 data 目录的共享设置才是主存储。
+ const work=(async()=>{
+  const db=await database();return new Promise((resolve,reject)=>{
+   const tx=db.transaction('archive',mode),store=tx.objectStore('archive');let result;
+   tx.oncomplete=()=>resolve(typeof result==='function'?result():result);
+   tx.onabort=()=>reject(tx.error||new Error('事务中止'));tx.onerror=()=>reject(tx.error);
+   try{result=action(store)}catch(e){tx.abort();reject(e)}
+  });
+ })();
+ return await Promise.race([work,new Promise((_,reject)=>setTimeout(()=>reject(new Error('本地数据库超时')),1500))]);
+}
+// 设置保存在面板 data/runtime 下，跨浏览器、清缓存都不丢；浏览器 IndexedDB 只留作照片缓存
+async function savePanelSettings(){
+ const token=panelAuthToken();
+ if(!token)return;
+ const resp=await fetch('/api/panel/webBackground/builtinSettings/save',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',token},
+  body:JSON.stringify({values:settings()})
  });
+ if(!resp.ok)throw new Error('保存面板设置失败：HTTP '+resp.status);
+ const payload=await resp.json();
+ if(payload.code!==0)throw new Error(payload.msg||'保存面板设置失败');
+}
+async function loadPanelSettings(){
+ const token=panelAuthToken();
+ if(!token)return null;
+ const resp=await fetch('/api/panel/webBackground/builtinSettings/get',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',token},
+  body:'{}'
+ });
+ if(!resp.ok)return null;
+ const payload=await resp.json();
+ if(payload.code!==0)return null;
+ const values=payload.data?.values;
+ return values&&typeof values==='object'?values:null;
 }
 function save(manual=false){
  if(restoring||(!manual&&!autoSave))return queue;
  const s={version:'3.1',values:settings(),index,savedAt:Date.now()},list=photos.slice(),rev=revision,gen=epoch;
- saveInfo('正在保存到本地…');
+ saveInfo('正在保存…');
  queue=queue.catch(()=>{}).then(async()=>{
   if(gen!==epoch||(!manual&&!autoSave))return;
+  // 先写面板 data 目录，即使浏览器 IndexedDB 被禁用，设置也不会丢
+  try{await savePanelSettings()}catch(e){saveInfo('面板设置保存失败：'+(e.message||e),true)}
   const write=manual||rev!==savedRevision;
-  await transaction('readwrite',store=>{store.put(s,'settings3');if(write)store.put(list,'photos3')});
+  try{await transaction('readwrite',store=>{store.put(s,'settings3');if(write)store.put(list,'photos3')})}catch{}
   if(gen!==epoch)return;if(write)savedRevision=rev;
   saveInfo('✓ 已保存 · '+new Date().toLocaleTimeString('zh-CN'));if(manual)toast('照片和设置已保存');
  }).catch(()=>saveInfo('保存失败，请检查存储空间和浏览器权限',true));return queue;
@@ -700,20 +734,34 @@ $('clearSave').onclick=async()=>{
  if(!confirm('确定删除本地存档吗？当前展示保留，自动保存将关闭。'))return;
  epoch++;clearTimeout(saveTimer);autoSave=false;$('saveSwitch').checked=false;
  try{localStorage.setItem('stellar21_autoSave','off')}catch{}
- try{await queue;await transaction('readwrite',s=>{s.clear()});savedRevision=-1;saveInfo('本地存档已清除');toast('已清除本地存档')}catch{saveInfo('清除失败，请检查权限',true)}
+ try{
+  await queue;await transaction('readwrite',s=>{s.clear()});savedRevision=-1;
+  const token=panelAuthToken();
+  if(token){
+   try{await fetch('/api/panel/webBackground/builtinSettings/save',{method:'POST',headers:{'Content-Type':'application/json',token},body:JSON.stringify({values:defaults})})}catch{}
+  }
+  saveInfo('本地存档已清除');toast('已清除本地存档')
+ }catch{saveInfo('清除失败，请检查权限',true)}
 };
 async function restore(){
+ // 优先读取面板 data 目录里的共享设置
+ let shared=null;
+ try{shared=await loadPanelSettings()}catch{}
+ if(shared)apply(shared);
  try{
   const data=await transaction('readonly',s=>{const a=s.get('settings3'),b=s.get('photos3'),c=s.get('settings'),d=s.get('photo');return()=>({s:a.result,list:b.result,old:c.result,photo:d.result})});
-  if(data.s){apply(data.s.values);photos=Array.isArray(data.list)?data.list.filter(p=>p&&p.blob instanceof Blob):[];savedRevision=revision}
-  else if(data.old||data.photo){
+  if(data.s){
+   if(!shared)apply(data.s.values);
+   photos=Array.isArray(data.list)?data.list.filter(p=>p&&p.blob instanceof Blob):[];savedRevision=revision;
+  }
+  else if(!shared&&(data.old||data.photo)){
    const old=data.old||{};const shapes=['round','square','diamond','cross','dust'];
    apply(Object.assign({},old,{shape:Math.max(0,shapes.indexOf(old.shape)),fit:old.fit==='cover'?1:0,meteor:old.meteorOn!==false}));
    if(data.photo instanceof Blob){photos=[{name:'2.1 旧版照片',blob:data.photo}];revision++}
   }
   albumUI();if(photos.length)await switchPhoto(clamp(Number(data.s?.index)||0,0,photos.length-1),true);
-  saveInfo(photos.length?'✓ 已恢复本地相册':'本地存档已准备好');
- }catch{saveInfo('本地存储不可用，仍可正常制作图片',true)}
+  saveInfo(shared?'✓ 已恢复面板共享设置':(photos.length?'✓ 已恢复本地相册':'本地存档已准备好'));
+ }catch{saveInfo(shared?'✓ 已恢复面板共享设置':'本地存储不可用，仍可正常制作图片',!shared)}
  finally{restoring=false;$('file').disabled=false;if(photos.length&&savedRevision!==revision)schedule()}
 }
 // 参数更新
@@ -795,6 +843,12 @@ function endPointer(e,cancel=false){
 }
 canvas.onpointerup=e=>endPointer(e);canvas.onpointercancel=e=>endPointer(e,true);
 window.addEventListener('pointermove',e=>{mouseX=e.clientX/W-.5;mouseY=e.clientY/H-.5});
+// 面板开启「网页层置顶但穿透」后，iframe 本身收不到鼠标事件；
+// 由父页面转发坐标，这里继续驱动粒子跟随。
+window.addEventListener('message',e=>{
+ const d=e?.data;if(!d||d.type!=='sp-web-bg-pointer')return;
+ mouseX=Number(d.x||0)/W-.5;mouseY=Number(d.y||0)/H-.5;
+});
 canvas.addEventListener('wheel',e=>{if(!image)return;e.preventDefault();$('zoom').value=String(clamp(N('zoom')+(e.deltaY>0?-5:5),50,300));labels();rebuildSoon();schedule()},{passive:false});
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){showMenu(false);if(immersed)hideUI(false);return}
