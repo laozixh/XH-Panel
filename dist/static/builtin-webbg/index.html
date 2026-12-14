@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{color-scheme:dark;--accent:#a8d7ff}
-html,body{width:100%;height:100%;overflow:hidden;background:#01030b;color:#e5efff;font-family:'Microsoft YaHei',sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:#e5efff;font-family:'Microsoft YaHei',sans-serif}
 body{user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 canvas.layer{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -156,7 +156,7 @@ justify-content:center;gap:12px;flex-wrap:wrap">
  </details>
  <details>
   <summary>🌠 星空与流星</summary>
-  <div class="row">星空背景颜色<input id="background" type="color" value="#020615"></div>
+  <div class="row" hidden>星空背景颜色<input id="background" type="color" value="#020615"></div>
   <div id="skyControls"></div>
   <label class="row">启用流星<input id="meteor" type="checkbox" checked></label>
  </details>
@@ -361,13 +361,9 @@ function resize(){
  positionMenu();
 }
 function drawSky(t,dt){
- sky.globalAlpha=1;sky.fillStyle=$('background').value;sky.fillRect(0,0,W,H);
- const haze=(x,y,r,color)=>{const g=sky.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');sky.fillStyle=g;sky.fillRect(0,0,W,H)};
- haze(W*(.23+.07*S(t*.08)),H*.29,L*.53,'#2456b84a');haze(W*.78,H*(.72+.08*C(t*.08)),L*.52,'#7434ac42');
+ // 背景完全透明：不画底色与雾光，直接透出面板本身的壁纸
+ sky.clearRect(0,0,W,H);
  const light=N('light')/100;parX+=(mouseX-parX)*.12;parY+=(mouseY-parY)*.12;
- // 鼠标附近加一层光晕，让"跟随"肉眼可见（父面板转发坐标时同样生效）
- if(Math.abs(mouseX)>.01||Math.abs(mouseY)>.01)
-  haze(W*(mouseX+.5),H*(mouseY+.5),L*.26,'#7fb4ff2e');
  for(const s of stars){s.x=(s.x+dt*(1+s.z*5))%W;s.y=(s.y+dt*(.3+s.z))%H;
   const a=.58+.42*S(s.a+t*s.v),r=.45+s.z*1.65,x=s.x+parX*s.z*48,y=s.y+parY*s.z*48;
   sky.globalAlpha=clamp(a*light);sky.fillStyle=s.z>.6?'#c9ddff':'#b5b9e7';sky.fillRect(x,y,r,r);
@@ -853,10 +849,16 @@ window.addEventListener('message',e=>{
  if(d.type==='sp-web-bg-pointer'){
   mouseX=Number(d.x||0)/W-.5;mouseY=Number(d.y||0)/H-.5;
  }else if(d.type==='sp-web-bg-click'){
-  // 面板转发来的点击：图标照常响应，这里在同一坐标打散粒子
+  // 面板转发来的点击：图标照常响应；网页层内的按钮/菜单按同坐标命中，
+  // 空白处才打散粒子。这样置顶穿透时也能打开星辰人像的设置按钮。
   const x=Number.isFinite(Number(d.x))?Number(d.x):W/2;
   const y=Number.isFinite(Number(d.y))?Number(d.y):H/2;
-  scatter(x,y);
+  const target=document.elementFromPoint(x,y);
+  if(target && target!==canvas && target!==document.body && target!==document.documentElement){
+   target.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true,cancelable:true}));
+  }else{
+   scatter(x,y);
+  }
  }
 });
 canvas.addEventListener('wheel',e=>{if(!image)return;e.preventDefault();$('zoom').value=String(clamp(N('zoom')+(e.deltaY>0?-5:5),50,300));labels();rebuildSoon();schedule()},{passive:false});
