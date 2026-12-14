@@ -143,8 +143,6 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     backgroundWebSrc: '',
     backgroundWebIgnoreBlur: false,
     backgroundWebIgnoreMask: false,
-    backgroundWebInteract: false,
-    backgroundWebWheelOnIcons: false,
     backgroundWebOnTop: false,
 
     // Spacing (px)

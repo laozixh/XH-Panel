@@ -1063,28 +1063,6 @@ onBeforeUnmount(() => {
           <div class="sp-setting-row">
             <div class="sp-row-meta">
               <div class="sp-row-label">
-                {{ $t('apps.baseSettings.webBackgroundInteract') }}
-              </div>
-              <div class="sp-row-hint">
-                {{ $t('apps.baseSettings.webBackgroundInteractHint') }}
-              </div>
-            </div>
-            <NSwitch v-model:value="panelState.panelConfig.backgroundWebInteract" />
-          </div>
-          <div class="sp-setting-row">
-            <div class="sp-row-meta">
-              <div class="sp-row-label">
-                {{ $t('apps.baseSettings.webBackgroundWheelOnIcons') }}
-              </div>
-              <div class="sp-row-hint">
-                {{ $t('apps.baseSettings.webBackgroundWheelOnIconsHint') }}
-              </div>
-            </div>
-            <NSwitch v-model:value="panelState.panelConfig.backgroundWebWheelOnIcons" />
-          </div>
-          <div class="sp-setting-row">
-            <div class="sp-row-meta">
-              <div class="sp-row-label">
                 {{ $t('apps.baseSettings.webBackgroundOnTop') }}
               </div>
               <div class="sp-row-hint">
