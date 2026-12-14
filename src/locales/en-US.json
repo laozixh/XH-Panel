@@ -206,7 +206,7 @@
       "webBackgroundEntryLabel": "Entry page",
       "webBackgroundNoHtmlEntry": "No usable HTML page found in this package",
       "webBackgroundOnTop": "Sync mouse with background",
-      "webBackgroundOnTopHint": "Shows the web page on the top layer while the mouse still controls the icon layer underneath; icons stay clickable and the wheel scrolls icons only.",
+      "webBackgroundOnTopHint": "Shows the web page on the top layer; clicks act on both the web page and the icon layer underneath, while the wheel scrolls icons only.",
       "wallpaper": "Wallpaper",
       "wallpaperTextColor": "Wallpaper text color",
       "webpageListGap": "Bookmark row gap",

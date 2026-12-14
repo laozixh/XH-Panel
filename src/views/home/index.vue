@@ -258,10 +258,14 @@ const webPointerActive = computed(() => isWebBackgroundRendered.value && slackMo
 // 动态网页 iframe 引用：置顶穿透时把指针坐标转发给背景页，粒子才能跟随
 const webBackgroundFrameRef = ref<HTMLIFrameElement | null>(null)
 
+function getWebBackgroundWindow() {
+  return backgroundWebOnTop.value && isWebBackgroundRendered.value
+    ? webBackgroundFrameRef.value?.contentWindow
+    : null
+}
+
 function forwardWebPointer(event: PointerEvent) {
-  if (!backgroundWebOnTop.value || !isWebBackgroundRendered.value)
-    return
-  const win = webBackgroundFrameRef.value?.contentWindow
+  const win = getWebBackgroundWindow()
   if (!win)
     return
   try {
@@ -277,6 +281,30 @@ function forwardWebPointer(event: PointerEvent) {
       clientY: event.clientY,
       bubbles: true,
     }))
+  }
+  catch {
+    // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
+  }
+}
+
+function forwardWebClick(event: MouseEvent) {
+  const win = getWebBackgroundWindow()
+  if (!win)
+    return
+  try {
+    // 内置壁纸收到后会在同一坐标打散粒子；图标自身的点击仍然正常触发
+    win.postMessage({ type: 'sp-web-bg-click', x: event.clientX, y: event.clientY }, '*')
+  }
+  catch {
+    // 跨域 postMessage 不会抛错，这里只兜底
+  }
+  try {
+    // 同源的第三方背景包可收到完整点击序列；跨域包由 postMessage 覆盖内置壁纸
+    const init = { clientX: event.clientX, clientY: event.clientY, bubbles: true, cancelable: true }
+    const doc = win.document
+    doc.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, button: 0 }))
+    doc.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, button: 0 }))
+    doc.dispatchEvent(new MouseEvent('click', init))
   }
   catch {
     // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
@@ -3772,6 +3800,7 @@ onUnmounted(() => {
     class="sp-home"
     :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-web-on-top': backgroundWebOnTop }]"
     @pointermove="forwardWebPointer"
+    @click="forwardWebClick"
   >
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}

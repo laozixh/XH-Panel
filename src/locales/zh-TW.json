@@ -206,7 +206,7 @@
       "webBackgroundEntryLabel": "入口頁面",
       "webBackgroundNoHtmlEntry": "這個背景包中沒有可用的 HTML 頁面",
       "webBackgroundOnTop": "滑鼠同步控制背景",
-      "webBackgroundOnTopHint": "開啟後動態網頁顯示在最上層，滑鼠可同時控制下層圖標；圖標仍可點擊，滾輪只捲動圖標層。",
+      "webBackgroundOnTopHint": "開啟後動態網頁顯示在最上層，點擊同時作用於網頁層與圖標層；圖標仍可點擊，滾輪只捲動圖標層。",
       "wallpaper": "桌布",
       "wallpaperTextColor": "桌布文字顏色",
       "webpageListGap": "網頁列表行間距",

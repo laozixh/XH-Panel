@@ -849,8 +849,15 @@ window.addEventListener('pointermove',e=>{mouseX=e.clientX/W-.5;mouseY=e.clientY
 // 面板开启「网页层置顶但穿透」后，iframe 本身收不到鼠标事件；
 // 由父页面转发坐标，这里继续驱动粒子跟随。
 window.addEventListener('message',e=>{
- const d=e?.data;if(!d||d.type!=='sp-web-bg-pointer')return;
- mouseX=Number(d.x||0)/W-.5;mouseY=Number(d.y||0)/H-.5;
+ const d=e?.data;if(!d)return;
+ if(d.type==='sp-web-bg-pointer'){
+  mouseX=Number(d.x||0)/W-.5;mouseY=Number(d.y||0)/H-.5;
+ }else if(d.type==='sp-web-bg-click'){
+  // 面板转发来的点击：图标照常响应，这里在同一坐标打散粒子
+  const x=Number.isFinite(Number(d.x))?Number(d.x):W/2;
+  const y=Number.isFinite(Number(d.y))?Number(d.y):H/2;
+  scatter(x,y);
+ }
 });
 canvas.addEventListener('wheel',e=>{if(!image)return;e.preventDefault();$('zoom').value=String(clamp(N('zoom')+(e.deltaY>0?-5:5),50,300));labels();rebuildSoon();schedule()},{passive:false});
 window.addEventListener('keydown',e=>{
