@@ -181,7 +181,7 @@
       "backgroundTypeVideo": "Video",
       "backgroundTypeWeb": "Web page",
       "videoBackgroundAddress": "Video source",
-      "videoBackgroundHint": "Any browser-playable mp4 / webm URL; loops silently",
+      "pickUploadedVideo": "Choose uploaded video ({count})","pickVideoModalTitle": "Choose uploaded video","pickVideoHint": "Click a video to use as the dynamic video background","noUploadedVideo": "No uploaded videos yet","videoBackgroundUpload": "Click or drop a video to upload","videoBackgroundOrLink": "Or enter a video URL directly","videoBackgroundHint": "Any browser-playable mp4 / webm URL; loops silently",
       "videoBackgroundPlaceholder": "https://example.com/background.mp4",
       "webBackgroundTitle": "Web page background",
       "webBackgroundHint": "Use a whole web page as the background: install from a package URL, or upload a zip / html",

@@ -15,6 +15,7 @@ func InitFileRouter(router *gin.RouterGroup) {
 	{
 		private.POST("/file/uploadImg", FileApi.UploadImg)
 		private.POST("/file/uploadFiles", FileApi.UploadFiles)
+		private.POST("/file/uploadVideo", FileApi.UploadVideo)
 
 		private.POST("/file/getList", FileApi.GetList)
 		private.POST("/file/deletes", FileApi.Deletes)

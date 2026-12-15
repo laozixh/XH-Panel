@@ -250,6 +250,9 @@ watch(activeBackgroundType, (value) => {
 const showWallpaperInput = ref(false)
 const wallpaperPickerShow = ref(false)
 const wallpaperPickerLoading = ref(false)
+const videoPickerShow = ref(false)
+const videoPickerLoading = ref(false)
+const videoList = ref<File.Info[]>([])
 const wallpaperList = ref<File.Info[]>([])
 const saving = ref(false)
 
@@ -661,7 +664,56 @@ function handlePickWallpaper(src: string) {
   wallpaperPickerShow.value = false
 }
 
-function handleUploadBackgroundFinish({
+async function loadVideoList() {
+  videoPickerLoading.value = true
+  try {
+    const { code, data, msg } = await getList<Common.ListResponse<File.Info[]>>('video')
+    if (code === 0)
+      videoList.value = data.list || []
+    else if (msg)
+      ms.error(msg)
+  }
+  catch {
+    ms.error(t('common.networkError'))
+  }
+  finally {
+    videoPickerLoading.value = false
+  }
+}
+
+function openVideoPicker() {
+  videoPickerShow.value = true
+  if (videoList.value.length === 0)
+    loadVideoList()
+}
+
+function handlePickVideo(src: string) {
+  panelState.panelConfig.backgroundVideoSrc = src
+  panelState.panelConfig.backgroundType = 1
+  panelState.panelConfig.cleanCanvasMode = false
+  videoPickerShow.value = false
+}
+
+function parseUploadResponse(event?: ProgressEvent) {
+  const raw = (event?.target as XMLHttpRequest | null)?.response
+  if (!raw)
+    return null
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw)
+    }
+    catch {
+      return null
+    }
+  }
+  return raw as any
+}
+
+function handleUploadBackgroundError() {
+  ms.error(t('common.uploadFail'))
+}
+
+async function handleUploadBackgroundFinish({
   file,
   event,
 }: {
@@ -669,15 +721,47 @@ function handleUploadBackgroundFinish({
   event?: ProgressEvent
 }) {
   try {
-    const raw = (event?.target as XMLHttpRequest | null)?.response
-    const res = raw ? JSON.parse(raw) : null
+    const res = parseUploadResponse(event)
     if (res?.code === 0 && res.data?.imageUrl) {
       panelState.panelConfig.backgroundImageSrc = res.data.imageUrl
+      panelState.panelConfig.backgroundType = 0
       panelState.panelConfig.cleanCanvasMode = false
       // 刷新壁纸库缓存，使新上传壁纸在“从已上传选择”中立即可见
       wallpaperList.value = []
       if (wallpaperPickerShow.value)
         loadWallpaperList()
+      // 上传后立即保存面板配置，避免刷新后丢失
+      await uploadCloud(false)
+      ms.success(t('common.success'))
+    }
+    else {
+      ms.error(res?.msg || t('common.uploadFail'))
+    }
+  }
+  catch {
+    ms.error(t('common.uploadFail'))
+  }
+  return file
+}
+
+function handleUploadVideoError() {
+  ms.error(t('common.uploadFail'))
+}
+
+async function handleUploadVideoFinish({
+  file,
+  event,
+}: {
+  file: UploadFileInfo
+  event?: ProgressEvent
+}) {
+  try {
+    const res = parseUploadResponse(event)
+    if (res?.code === 0 && (res.data?.videoUrl || res.data?.imageUrl)) {
+      panelState.panelConfig.backgroundVideoSrc = res.data.videoUrl || res.data.imageUrl
+      panelState.panelConfig.backgroundType = 1
+      panelState.panelConfig.cleanCanvasMode = false
+      await uploadCloud(false)
       ms.success(t('common.success'))
     }
     else {
@@ -886,6 +970,7 @@ onBeforeUnmount(() => {
           :headers="{ token: authStore.token as string }"
           :directory-dnd="true"
           @finish="handleUploadBackgroundFinish"
+          @error="handleUploadBackgroundError"
         >
           <NUploadDragger class="!p-0 overflow-hidden">
             <div
@@ -920,7 +1005,7 @@ onBeforeUnmount(() => {
         </div>
         </template>
 
-        <!-- 动态视频背景：只接地址，不占存储 -->
+        <!-- 动态视频背景：支持上传视频文件或填写视频链接 -->
         <template v-else-if="activeBackgroundType === 1">
           <div class="sp-setting-row mt-2">
             <div class="sp-row-meta">
@@ -932,8 +1017,33 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
+          <NUpload
+            action="/api/file/uploadVideo"
+            :show-file-list="false"
+            name="file"
+            accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.ogv,.m4v"
+            :headers="{ token: authStore.token as string }"
+            :directory-dnd="true"
+            @finish="handleUploadVideoFinish"
+            @error="handleUploadVideoError"
+          >
+            <NUploadDragger class="!p-0">
+              <div class="sp-video-upload-box">
+                <span>{{ $t('apps.baseSettings.videoBackgroundUpload') }}</span>
+              </div>
+            </NUploadDragger>
+          </NUpload>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs" style="color: var(--sp-ink-secondary);">
+              {{ $t('apps.baseSettings.videoBackgroundOrLink') }}
+            </span>
+            <NButton size="small" secondary @click="openVideoPicker">
+              {{ $t('apps.baseSettings.pickUploadedVideo', { count: videoList.length }) }}
+            </NButton>
+          </div>
           <NInput
             v-model:value="panelState.panelConfig.backgroundVideoSrc"
+            class="mt-2"
             type="text"
             size="small"
             clearable
@@ -1548,6 +1658,32 @@ onBeforeUnmount(() => {
       </div>
     </RoundCardModal>
 
+    <!-- 已上传视频选择弹窗 -->
+    <RoundCardModal v-model:show="videoPickerShow" style="max-width: 860px; width: 94vw;" size="small" :title="$t('apps.baseSettings.pickVideoModalTitle')">
+      <div class="sp-wall-picker-body">
+        <div class="sp-wall-picker-toolbar">
+          <span class="text-xs" style="color: var(--sp-ink-muted);">{{ $t('apps.baseSettings.pickVideoHint') }}</span>
+          <NButton size="small" secondary :loading="videoPickerLoading" @click="loadVideoList">
+            {{ $t('common.refresh') }}
+          </NButton>
+        </div>
+        <div v-if="videoPickerLoading" class="flex justify-center py-8">
+          <NSpin size="small" />
+        </div>
+        <div v-else-if="videoList.length === 0" class="py-8 text-center text-sm" style="color: var(--sp-ink-muted);">
+          {{ $t('apps.baseSettings.noUploadedVideo') }}
+        </div>
+        <div v-else class="sp-wall-picker-scroll show-native-scrollbar">
+          <div class="sp-video-pick-list">
+            <button v-for="it in videoList" :key="it.id ?? it.src" type="button" class="sp-video-pick-card" @click="handlePickVideo(it.src)">
+              <span class="sp-video-pick-icon">▶</span>
+              <span class="sp-video-pick-name">{{ it.fileName }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </RoundCardModal>
+
     <!-- 多 HTML 背景包：选择 / 更换入口页面 -->
     <RoundCardModal v-model:show="webBgEntryPickerShow" style="max-width: 520px; width: 92vw;" size="small" :title="$t('apps.baseSettings.webBackgroundChooseEntry')">
       <div class="sp-webbg-entry-body">
@@ -2136,5 +2272,55 @@ onBeforeUnmount(() => {
   .sp-two-col {
     grid-template-columns: 1fr;
   }
+}
+.sp-video-upload-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 14px;
+  border: 1px dashed var(--sp-border, rgba(148, 163, 184, 0.35));
+  border-radius: 10px;
+  color: var(--sp-ink-secondary);
+  font-size: 13px;
+}
+.sp-video-pick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.sp-video-pick-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sp-border, rgba(148, 163, 184, 0.3));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-video-pick-card:hover {
+  border-color: var(--sp-accent, #64b5f6);
+}
+.sp-video-pick-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(100, 181, 246, 0.16);
+  color: #64b5f6;
+  font-size: 12px;
+}
+.sp-video-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
 }
 </style>

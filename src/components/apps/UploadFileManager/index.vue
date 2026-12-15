@@ -43,6 +43,13 @@ const isDarkNow = computed(() => {
   return osTheme.value === 'dark'
 })
 
+function isVideoItem(item: File.Info) {
+  const ft = String((item as any).fileType || '').toLowerCase()
+  if (ft === 'video')
+    return true
+  return /\.(mp4|webm|ogg|ogv|m4v)(?:[?#]|$)/i.test(String(item.src || ''))
+}
+
 function isMonoIconSrc(src?: string) {
   if (!src)
     return false
@@ -152,6 +159,24 @@ async function getFileList() {
   const reqType = currentFileType.value
   loading.value = true
   try {
+    if (reqType === 'wallpaper') {
+      const [wRes, vRes] = await Promise.all([
+        getList<Common.ListResponse<File.Info[]>>('wallpaper'),
+        getList<Common.ListResponse<File.Info[]>>('video'),
+      ])
+      if (seq !== fileListSeq || reqType !== currentFileType.value)
+        return
+      if (wRes.code === 0 || vRes.code === 0) {
+        imageList.value = [
+          ...(wRes.code === 0 ? (wRes.data.list || []) : []),
+          ...(vRes.code === 0 ? (vRes.data.list || []) : []),
+        ]
+      }
+      else if (wRes.msg || vRes.msg) {
+        ms.error(wRes.msg || vRes.msg)
+      }
+      return
+    }
     const { code, data, msg } = await getList<Common.ListResponse<File.Info[]>>(reqType)
     if (seq !== fileListSeq || reqType !== currentFileType.value)
       return
@@ -293,14 +318,24 @@ function handleInfoClick(fileInfo: File.Info) {
   infoModalState.value.show = true
 }
 
-async function handleSetWallpaper(imgSrc: string) {
+async function handleSetWallpaper(item: File.Info) {
   if (settingWallpaper.value)
     return
   settingWallpaper.value = true
+  const video = isVideoItem(item)
   const prevSrc = panelStore.panelConfig.backgroundImageSrc
+  const prevVideo = panelStore.panelConfig.backgroundVideoSrc
+  const prevType = panelStore.panelConfig.backgroundType
   const prevCleanMode = panelStore.panelConfig.cleanCanvasMode
 
-  panelStore.panelConfig.backgroundImageSrc = imgSrc
+  if (video) {
+    panelStore.panelConfig.backgroundVideoSrc = item.src
+    panelStore.panelConfig.backgroundType = 1
+  }
+  else {
+    panelStore.panelConfig.backgroundImageSrc = item.src
+    panelStore.panelConfig.backgroundType = 0
+  }
   panelStore.panelConfig.cleanCanvasMode = false
   panelStore.recordState()
 
@@ -312,6 +347,8 @@ async function handleSetWallpaper(imgSrc: string) {
     }
     else {
       panelStore.panelConfig.backgroundImageSrc = prevSrc
+      panelStore.panelConfig.backgroundVideoSrc = prevVideo
+      panelStore.panelConfig.backgroundType = prevType
       panelStore.panelConfig.cleanCanvasMode = prevCleanMode
       panelStore.recordState()
       ms.error(msg || t('common.saveFail'))
@@ -319,6 +356,8 @@ async function handleSetWallpaper(imgSrc: string) {
   }
   catch {
     panelStore.panelConfig.backgroundImageSrc = prevSrc
+    panelStore.panelConfig.backgroundVideoSrc = prevVideo
+    panelStore.panelConfig.backgroundType = prevType
     panelStore.panelConfig.cleanCanvasMode = prevCleanMode
     panelStore.recordState()
     ms.error(t('common.saveFail'))
@@ -434,7 +473,16 @@ onMounted(() => {
         <div class="sp-fm-grid" :class="currentFileType === 'wallpaper' ? 'is-wallpaper' : 'is-icon'">
           <div v-for="item in pagedList" :key="item.id ?? item.src" class="sp-fm-card">
             <div class="sp-fm-preview sp-checkerboard">
+              <video
+                v-if="isVideoItem(item)"
+                :src="item.src"
+                muted
+                playsinline
+                preload="metadata"
+                style="width:100%;height:100%;object-fit:cover;"
+              />
               <NImage
+                v-else
                 :lazy="true"
                 :src="item.src"
                 :img-props="{ style: getPreviewImgStyle(item.src) }"
@@ -477,7 +525,7 @@ onMounted(() => {
                   class="sp-fm-btn"
                   :title="$t('apps.uploadsFileManager.setWallpaper')"
                   :aria-label="$t('apps.uploadsFileManager.setWallpaper')"
-                  @click="handleSetWallpaper(item.src)"
+                  @click="handleSetWallpaper(item)"
                 >
                   <SvgIcon icon="lucide:wallpaper" class="text-[14px]" />
                 </button>

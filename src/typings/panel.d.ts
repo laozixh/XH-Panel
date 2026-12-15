@@ -138,7 +138,9 @@ declare namespace Panel {
         backgroundWebIgnoreBlur?: boolean
         // 动态网页背景不使用遮罩
         backgroundWebIgnoreMask?: boolean
-        // 鼠标同步控制背景：动态网页层置顶但鼠标穿透到图标层，滚轮只给图标层
+        // 允许与背景网页互动（默认关闭，指针穿透）
+        // 互动时把鼠标滚轮交还图标层（背景网页仍可点击）
+        // 动态网页层置于最上层但鼠标穿透到图标层
         backgroundWebOnTop?: boolean
         backgroundBlur?: number
         backgroundMaskNumber?: number

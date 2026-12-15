@@ -29,11 +29,26 @@ import (
 )
 
 const (
-	maxUploadImageBytes     = 10 * 1024 * 1024
+	maxUploadImageBytes     = 100 * 1024 * 1024
 	maxUploadSingleReqBytes = maxUploadImageBytes + 512*1024
 	maxUploadBatchFiles     = 20
 	maxUploadBatchReqBytes  = 32 * 1024 * 1024
+	maxUploadVideoBytes     = 200 * 1024 * 1024
+	maxUploadVideoReqBytes  = maxUploadVideoBytes + 2*1024*1024
 )
+
+var allowedVideoExtSet = map[string]struct{}{
+	".mp4":  {},
+	".webm": {},
+	".ogg":  {},
+	".ogv":  {},
+	".m4v":  {},
+}
+
+func isAllowedVideoExt(ext string) bool {
+	_, ok := allowedVideoExtSet[ext]
+	return ok
+}
 
 var allowedImageExtSet = map[string]struct{}{
 	".png":  {},
@@ -43,6 +58,9 @@ var allowedImageExtSet = map[string]struct{}{
 	".webp": {},
 	".svg":  {},
 	".ico":  {},
+	".avif": {},
+	".bmp":  {},
+	".jfif": {},
 }
 
 func isAllowedImageExt(ext string) bool {
@@ -179,7 +197,7 @@ func validateUploadedImageHeader(fh *multipart.FileHeader, ext string) error {
 		if sniff != "image/png" {
 			return errors.New("invalid png file")
 		}
-	case ".jpg", ".jpeg":
+	case ".jpg", ".jpeg", ".jfif":
 		if sniff != "image/jpeg" {
 			return errors.New("invalid jpeg file")
 		}
@@ -195,6 +213,14 @@ func validateUploadedImageHeader(fh *multipart.FileHeader, ext string) error {
 		isICO := len(sample) >= 4 && sample[0] == 0x00 && sample[1] == 0x00 && sample[2] == 0x01 && sample[3] == 0x00
 		if !isICO && sniff != "image/png" && sniff != "image/x-icon" && sniff != "image/vnd.microsoft.icon" {
 			return errors.New("invalid ico file")
+		}
+	case ".avif":
+		if sniff != "image/avif" && !strings.Contains(string(sample), "ftypavif") && !strings.Contains(string(sample), "ftypavis") {
+			return errors.New("invalid avif file")
+		}
+	case ".bmp":
+		if sniff != "image/bmp" && sniff != "image/x-ms-bmp" {
+			return errors.New("invalid bmp file")
 		}
 	default:
 		return errors.New("unsupported file extension")
@@ -302,7 +328,7 @@ func (a *FileApi) UploadImg(c *gin.Context) {
 		return
 	}
 	if f.Size <= 0 || f.Size > maxUploadImageBytes {
-		apiReturn.Error(c, "文件大小超出限制（最大 10MB）")
+		apiReturn.Error(c, "文件大小超出限制（最大 100MB）")
 		return
 	}
 	fileExt := strings.ToLower(path.Ext(f.Filename))
@@ -343,6 +369,50 @@ func (a *FileApi) UploadImg(c *gin.Context) {
 		"id":       saved.ID,
 		"imageUrl": publicURLFromStoredPath(filePath),
 		"fileType": fileType,
+	})
+}
+
+// UploadVideo 上传动态视频背景文件（mp4/webm/ogg 等），返回可访问的视频地址。
+func (a *FileApi) UploadVideo(c *gin.Context) {
+	userInfo, _ := base.GetCurrentUserInfo(c)
+	configUpload := getUploadBaseDir()
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxUploadVideoReqBytes)
+
+	f, err := c.FormFile("file")
+	if err != nil {
+		apiReturn.Error(c, "请选择视频文件")
+		return
+	}
+	if f.Size <= 0 || f.Size > maxUploadVideoBytes {
+		apiReturn.Error(c, "视频大小超出限制（最大 200MB）")
+		return
+	}
+	fileExt := strings.ToLower(path.Ext(f.Filename))
+	if !isAllowedVideoExt(fileExt) {
+		apiReturn.Error(c, "仅支持 MP4 / WebM / OGG 视频")
+		return
+	}
+
+	fileName := randomUploadName()
+	fildDir := fmt.Sprintf("%s/%d/%d/%d/", configUpload, time.Now().Year(), time.Now().Month(), time.Now().Day())
+	if err := os.MkdirAll(fildDir, 0755); err != nil {
+		apiReturn.ErrorByCode(c, 1300)
+		return
+	}
+	filePath := fmt.Sprintf("%s%s%s", fildDir, fileName, fileExt)
+	if err := c.SaveUploadedFile(f, filePath); err != nil {
+		apiReturn.ErrorByCode(c, 1300)
+		return
+	}
+
+	mFile := models.File{}
+	if _, err := mFile.AddFile(userInfo.ID, f.Filename, fileExt, filePath, "video"); err != nil {
+		_ = os.Remove(filePath)
+		apiReturn.ErrorDatabase(c, err.Error())
+		return
+	}
+	apiReturn.SuccessData(c, gin.H{
+		"videoUrl": publicURLFromStoredPath(filePath),
 	})
 }
 
@@ -421,7 +491,7 @@ func (a *FileApi) GetList(c *gin.Context) {
 	db := global.Db.Order("created_at desc").Model(&models.File{})
 	db = db.Where("user_id=?", userInfo.ID)
 	ft := strings.ToLower(strings.TrimSpace(req.FileType))
-	if ft == "icon" || ft == "wallpaper" {
+	if ft == "icon" || ft == "wallpaper" || ft == "video" {
 		db = db.Where("file_type=?", ft)
 	}
 

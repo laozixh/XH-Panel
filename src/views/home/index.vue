@@ -237,6 +237,12 @@ const webLayerFilter = computed(() => (backgroundWebIgnoreBlur.value ? 'none' : 
 // 页面会自动读取面板「背景壁纸」上传目录里的图片。
 const BUILTIN_WEB_BACKGROUND_SRC = '/static/builtin-webbg/index.html'
 const effectiveBackgroundWebSrc = computed(() => backgroundWebSrc.value || BUILTIN_WEB_BACKGROUND_SRC)
+// 内置星辰人像使用单个 iframe：汇聚完成时置顶，打散后退回图标下方
+const isBuiltinWebSrc = computed(() => {
+  const src = backgroundWebSrc.value
+  return src === '' || /\/static\/builtin-webbg\/(?:index\.html)?(?:[?#]|$)/.test(src)
+})
+const usePortraitOnTop = computed(() => backgroundWebOnTop.value && isBuiltinWebSrc.value)
 
 const showImageLayer = computed(() => (
   backgroundType.value === 0
@@ -247,122 +253,424 @@ const showWebMask = computed(() => !(backgroundType.value === 2 && backgroundWeb
 // 摸鱼模式：只有动态网页背景可用；状态存本地，刷新/重启后保持
 const SLACK_MODE_STORAGE_KEY = 'sp-slack-mode'
 const slackModeEnabled = ref(false)
+// 内置人像汇聚完成后覆盖图标：首次点击只打散粒子，不触发下层图标
+const particlesCoverIcons = ref(false)
+// 人像层置顶/退下的平滑交叉淡入淡出（用画布快照避免 iframe 跳层闪烁）
+const portraitSnapshotMode = ref<'none' | 'back' | 'front'>('none')
+const portraitSnapshotFade = ref(false)
+const portraitSnapshotRef = ref<HTMLCanvasElement | null>(null)
+let portraitTimer: ReturnType<typeof setTimeout> | null = null
+let portraitRaf = 0
 const slackModeAvailable = computed(() => backgroundType.value === 2)
 const slackModeActive = computed(() => slackModeAvailable.value && slackModeEnabled.value)
 // 当前是否真的渲染了动态网页背景
 const isWebBackgroundRendered = computed(() => backgroundType.value === 2)
-// 只有摸鱼模式才让 iframe 直接接管鼠标；「鼠标同步控制背景」是置顶穿透，
-// 鼠标事件仍落在图标层，滚轮也只滚动图标层。
-const webPointerActive = computed(() => isWebBackgroundRendered.value && slackModeActive.value)
+// 背景网页拿到指针权：摸鱼模式整页交还；鼠标同步控制时图标层仍可点，同时控制下层网页
+const webPointerActive = computed(() => isWebBackgroundRendered.value && (
+  slackModeActive.value
+  || backgroundWebOnTop.value
+))
 
-// 动态网页 iframe 引用：置顶穿透时把指针坐标转发给背景页，粒子才能跟随
 const webBackgroundFrameRef = ref<HTMLIFrameElement | null>(null)
 
-function getWebBackgroundWindow() {
-  return backgroundWebOnTop.value && isWebBackgroundRendered.value
-    ? webBackgroundFrameRef.value?.contentWindow
-    : null
+function getWebWindow() {
+  return isWebBackgroundRendered.value ? webBackgroundFrameRef.value?.contentWindow : null
+}
+
+let webFrameWheelHandler: ((event: WheelEvent) => void) | null = null
+function unbindWebFrameWheel() {
+  if (!webFrameWheelHandler)
+    return
+  try {
+    getWebWindow()?.removeEventListener('wheel', webFrameWheelHandler, true)
+  }
+  catch {
+    // 跨域背景页无法解绑
+  }
+  webFrameWheelHandler = null
+}
+
+function bindWebFrameWheel() {
+  unbindWebFrameWheel()
+  const win = getWebWindow()
+  const stage = scrollContainerRef.value
+  if (!backgroundWebOnTop.value || !isWebBackgroundRendered.value || !win || !stage)
+    return
+  // 鼠标同步控制：背景页收到的滚轮统一转为滚动图标层；摸鱼模式则交还给背景页
+  const handler = (event: WheelEvent) => {
+    if (slackModeActive.value)
+      return
+    // 鼠标停在星河控制中心菜单内时，让菜单自己上下滚动
+    try {
+      const doc = win.document
+      const menu = doc?.getElementById?.('menu')
+      const target = event.target as Node | null
+      if (menu && !menu.hidden && target && menu.contains(target))
+        return
+    }
+    catch {
+      // 跨域背景页无法访问菜单
+    }
+    event.preventDefault()
+    stage.scrollTop += event.deltaY
+  }
+  try {
+    win.addEventListener('wheel', handler, { capture: true, passive: false })
+    webFrameWheelHandler = handler
+  }
+  catch {
+    // 跨域背景页无法接管
+  }
+}
+
+function onWebBackgroundFrameLoad() {
+  nextTick(bindWebFrameWheel)
 }
 
 function forwardWebPointer(event: PointerEvent) {
-  const win = getWebBackgroundWindow()
+  if (!backgroundWebOnTop.value || !isWebBackgroundRendered.value || slackModeActive.value)
+    return
+  const win = getWebWindow()
   if (!win)
     return
   try {
     win.postMessage({ type: 'sp-web-bg-pointer', x: event.clientX, y: event.clientY }, '*')
   }
   catch {
-    // 跨域 postMessage 不会抛错，这里只兜底
+    // 跨域 postMessage 不会抛错
   }
-  try {
-    // 同源包可让页面自身的 pointermove 监听器也收到，粒子才能跟随鼠标
-    win.dispatchEvent(new PointerEvent('pointermove', {
-      clientX: event.clientX,
-      clientY: event.clientY,
-      bubbles: true,
-    }))
-  }
-  catch {
-    // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
-  }
-}
-
-function onDocumentPointerMove(event: PointerEvent) {
-  forwardWebPointer(event)
-}
-
-function onDocumentClick(event: MouseEvent) {
-  const win = getWebBackgroundWindow()
-  if (!win)
-    return
-
-  // 点在背景网页自己的控件上时，只让网页层响应，避免同时触发下层图标的设置窗。
-  // 同源背景页可以直接命中其 DOM；跨域页无法读取，退化为两层都响应。
-  try {
-    const target = win.document?.elementFromPoint?.(event.clientX, event.clientY)
-    const isWebControl = target
-      && target !== win.document.body
-      && target !== win.document.documentElement
-      && target.closest('button, a, input, select, textarea, [role="button"], label')
-    if (isWebControl) {
-      event.preventDefault()
-      event.stopPropagation()
+  if (!isBuiltinWebSrc.value) {
+    try {
+      const doc = win.document
+      const target = doc?.elementFromPoint?.(event.clientX, event.clientY) || doc
+      const init = { clientX: event.clientX, clientY: event.clientY, bubbles: true, cancelable: true }
+      target?.dispatchEvent(new PointerEvent('pointermove', init))
+      target?.dispatchEvent(new MouseEvent('mousemove', init))
+    }
+    catch {
+      // 跨域背景页无法派发事件
     }
   }
-  catch {
-    // 跨域背景页读不到内部 DOM，保持原有双层点击行为
-  }
-
-  forwardWebClick(event)
 }
 
 function forwardWebClick(event: MouseEvent) {
-  const win = getWebBackgroundWindow()
+  if (slackModeActive.value || !backgroundWebOnTop.value || !isWebBackgroundRendered.value)
+    return
+  const frameEl = webBackgroundFrameRef.value
+  if (!frameEl || event.target === frameEl)
+    return
+  // 弹窗、下拉菜单里的操作不再驱动背景，避免干扰面板设置
+  const targetEl = event.target as HTMLElement | null
+  if (targetEl?.closest?.('.n-modal-container, .n-drawer, .n-popover'))
+    return
+  const win = getWebWindow()
   if (!win)
     return
-  try {
-    // 内置壁纸收到后会在同一坐标打散粒子；图标自身的点击仍然正常触发
-    win.postMessage({ type: 'sp-web-bg-click', x: event.clientX, y: event.clientY }, '*')
+  if (isBuiltinWebSrc.value) {
+    try {
+      win.postMessage({ type: 'sp-web-bg-click', x: event.clientX, y: event.clientY }, '*')
+    }
+    catch {
+      // 兜底
+    }
+    return
   }
-  catch {
-    // 跨域 postMessage 不会抛错，这里只兜底
-  }
   try {
-    // 同源的第三方背景包可收到完整点击序列；跨域包由 postMessage 覆盖内置壁纸
-    const init = { clientX: event.clientX, clientY: event.clientY, bubbles: true, cancelable: true }
     const doc = win.document
-    doc.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, button: 0 }))
-    doc.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, button: 0 }))
-    doc.dispatchEvent(new MouseEvent('click', init))
+    const target = doc?.elementFromPoint?.(event.clientX, event.clientY) || doc
+    if (!target)
+      return
+    const init = { clientX: event.clientX, clientY: event.clientY, bubbles: true, cancelable: true, button: 0 }
+    const pointerInit = { ...init, pointerId: 1, button: 0 }
+    target.dispatchEvent(new PointerEvent('pointerdown', pointerInit))
+    target.dispatchEvent(new MouseEvent('mousedown', init))
+    target.dispatchEvent(new PointerEvent('pointerup', pointerInit))
+    target.dispatchEvent(new MouseEvent('mouseup', init))
+    if (typeof target.click === 'function')
+      target.click()
+    else
+      target.dispatchEvent(new MouseEvent('click', init))
   }
   catch {
-    // 跨域背景页无法派发事件，postMessage 已覆盖内置壁纸
+    // 跨域背景页无法派发事件
   }
 }
 
-// 文档级捕获：teleport 到 body 的设置弹窗里的点击/移动也要转发给背景网页
-let globalWebListenersBound = false
-function bindGlobalWebListeners() {
-  if (globalWebListenersBound)
-    return
-  document.addEventListener('pointermove', onDocumentPointerMove, true)
-  document.addEventListener('click', onDocumentClick, true)
-  globalWebListenersBound = true
+function onDocClickForWeb(event: MouseEvent) {
+  forwardWebClick(event)
 }
-function unbindGlobalWebListeners() {
-  if (!globalWebListenersBound)
+
+function onDocWheelForWeb(event: WheelEvent) {
+  if (slackModeActive.value || !backgroundWebOnTop.value || !isWebBackgroundRendered.value)
     return
-  document.removeEventListener('pointermove', onDocumentPointerMove, true)
-  document.removeEventListener('click', onDocumentClick, true)
-  globalWebListenersBound = false
+  // 落在面板图标层/空白处的滚轮只滚动图标层
+  if ((event.target as HTMLElement | null)?.closest?.('.n-modal-container, .n-drawer, .n-popover'))
+    return
+  const stage = scrollContainerRef.value
+  if (!stage)
+    return
+  event.preventDefault()
+  stage.scrollTop += event.deltaY
 }
+
+function forwardKeyToWeb(event: KeyboardEvent) {
+  if (!slackModeActive.value)
+    return
+  const win = getWebWindow()
+  if (!win)
+    return
+  try {
+    const doc = win.document
+    const active = doc?.activeElement
+    const target = active && active !== doc.body ? active : (doc?.body || doc?.documentElement)
+    const ev = new KeyboardEvent(event.type, {
+      key: event.key,
+      code: event.code,
+      keyCode: event.keyCode,
+      which: event.which,
+      altKey: event.altKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      shiftKey: event.shiftKey,
+      repeat: event.repeat,
+      bubbles: true,
+      cancelable: true,
+    })
+    target?.dispatchEvent(ev)
+  }
+  catch {
+    // 跨域背景页无法派发键盘事件
+  }
+}
+
+function onDocKeyForWeb(event: KeyboardEvent) {
+  if (!slackModeActive.value)
+    return
+  event.preventDefault()
+  forwardKeyToWeb(event)
+}
+
+let webDocListenersBound = false
+function bindWebDocListeners() {
+  if (webDocListenersBound)
+    return
+  document.addEventListener('click', onDocClickForWeb, true)
+  document.addEventListener('wheel', onDocWheelForWeb, { capture: true, passive: false })
+  document.addEventListener('keydown', onDocKeyForWeb, true)
+  document.addEventListener('keyup', onDocKeyForWeb, true)
+  webDocListenersBound = true
+}
+function unbindWebDocListeners() {
+  if (!webDocListenersBound)
+    return
+  document.removeEventListener('click', onDocClickForWeb, true)
+  document.removeEventListener('wheel', onDocWheelForWeb, true)
+  document.removeEventListener('keydown', onDocKeyForWeb, true)
+  document.removeEventListener('keyup', onDocKeyForWeb, true)
+  webDocListenersBound = false
+}
+
+watch([backgroundWebOnTop, isWebBackgroundRendered, slackModeActive], ([onTop, rendered]) => {
+  nextTick(() => {
+    if (onTop && rendered)
+      bindWebFrameWheel()
+    else
+      unbindWebFrameWheel()
+  })
+}, { immediate: true })
 watch([backgroundWebOnTop, isWebBackgroundRendered], ([onTop, rendered]) => {
   if (onTop && rendered)
-    bindGlobalWebListeners()
+    bindWebDocListeners()
   else
-    unbindGlobalWebListeners()
+    unbindWebDocListeners()
 }, { immediate: true })
-onUnmounted(unbindGlobalWebListeners)
+watch(slackModeActive, (active) => {
+  if (!active)
+    return
+  nextTick(() => {
+    try {
+      const win = getWebWindow()
+      win?.focus()
+      win?.document?.body?.focus?.()
+    }
+    catch {
+      // 跨域无法聚焦时交给浏览器默认行为
+    }
+  })
+})
+onUnmounted(() => {
+  unbindWebFrameWheel()
+  unbindWebDocListeners()
+})
+
+function getBuiltinLayerCanvases(): HTMLCanvasElement[] {
+  try {
+    const win = getWebWindow()
+    const doc = win?.document
+    if (!doc)
+      return []
+    return ['sky', 'portrait', 'fx']
+      .map(id => doc.getElementById(id))
+      .filter((el): el is HTMLCanvasElement => Boolean(el) && el.tagName === 'CANVAS')
+  }
+  catch {
+    return []
+  }
+}
+
+function setBuiltinLayerOpacity(alpha: number, durationMs = 0) {
+  for (const canvas of getBuiltinLayerCanvases()) {
+    canvas.style.transition = durationMs > 0 ? `opacity ${durationMs}ms ease` : 'none'
+    canvas.style.opacity = String(alpha)
+  }
+}
+
+function capturePortraitSnapshot() {
+  const snapshot = portraitSnapshotRef.value
+  const canvases = getBuiltinLayerCanvases()
+  if (!snapshot || canvases.length === 0)
+    return false
+  const first = canvases[0]
+  if (!first.width || !first.height)
+    return false
+  if (snapshot.width !== first.width)
+    snapshot.width = first.width
+  if (snapshot.height !== first.height)
+    snapshot.height = first.height
+  const ctx = snapshot.getContext('2d')
+  if (!ctx)
+    return false
+  ctx.clearRect(0, 0, snapshot.width, snapshot.height)
+  for (const canvas of canvases) {
+    if (!canvas.width || !canvas.height)
+      continue
+    try {
+      ctx.drawImage(canvas, 0, 0, snapshot.width, snapshot.height)
+    }
+    catch {
+      // 某一层绘制失败时忽略，保留其余层
+    }
+  }
+  return true
+}
+
+function clearPortraitAnimation(restoreLayer = true) {
+  if (portraitTimer) {
+    clearTimeout(portraitTimer)
+    portraitTimer = null
+  }
+  if (portraitRaf) {
+    cancelAnimationFrame(portraitRaf)
+    portraitRaf = 0
+  }
+  portraitSnapshotMode.value = 'none'
+  portraitSnapshotFade.value = false
+  if (restoreLayer)
+    setBuiltinLayerOpacity(1, 0)
+}
+
+function promotePortraitToTop() {
+  if (!usePortraitOnTop.value) {
+    particlesCoverIcons.value = true
+    return
+  }
+  // 正在淡出时又被置顶：撤销退场快照，回到最上层
+  if (particlesCoverIcons.value && portraitSnapshotMode.value !== 'front')
+    return
+  if (portraitTimer) {
+    clearTimeout(portraitTimer)
+    portraitTimer = null
+  }
+  if (portraitRaf) {
+    cancelAnimationFrame(portraitRaf)
+    portraitRaf = 0
+  }
+  portraitSnapshotFade.value = false
+
+  const hasSnapshot = capturePortraitSnapshot()
+  if (!hasSnapshot) {
+    // 无法取快照时退化为直接置顶（不做 iframe 透明度动画，避免闪烁）
+    portraitSnapshotMode.value = 'none'
+    setBuiltinLayerOpacity(0, 0)
+    particlesCoverIcons.value = true
+    nextTick(() => setBuiltinLayerOpacity(1, 1150))
+    return
+  }
+
+  // 备份画面留在图标层下方，保证置顶与隐藏画布的瞬间底层视觉不变
+  portraitSnapshotMode.value = 'back'
+  setBuiltinLayerOpacity(0, 0)
+  particlesCoverIcons.value = true
+  nextTick(() => {
+    portraitRaf = requestAnimationFrame(() => {
+      portraitRaf = 0
+      // 仅在内置画布上从 0 淡入到 1，遮住图标层
+      setBuiltinLayerOpacity(1, 1150)
+      portraitTimer = setTimeout(() => {
+        portraitTimer = null
+        portraitSnapshotMode.value = 'none'
+      }, 1200)
+    })
+  })
+}
+
+function demotePortraitFromTop() {
+  if (portraitTimer) {
+    clearTimeout(portraitTimer)
+    portraitTimer = null
+  }
+  if (portraitRaf) {
+    cancelAnimationFrame(portraitRaf)
+    portraitRaf = 0
+  }
+  if (!usePortraitOnTop.value || !particlesCoverIcons.value) {
+    particlesCoverIcons.value = false
+    clearPortraitAnimation()
+    return
+  }
+  const hasSnapshot = capturePortraitSnapshot()
+  if (!hasSnapshot) {
+    particlesCoverIcons.value = false
+    setBuiltinLayerOpacity(1, 0)
+    portraitSnapshotMode.value = 'none'
+    return
+  }
+  // 顶层放一张当前人像快照并淡出；真实 iframe 立即落回图标层下方显示散开粒子
+  portraitSnapshotMode.value = 'front'
+  portraitSnapshotFade.value = false
+  particlesCoverIcons.value = false
+  setBuiltinLayerOpacity(1, 0)
+  nextTick(() => {
+    portraitRaf = requestAnimationFrame(() => {
+      portraitRaf = 0
+      portraitSnapshotFade.value = true
+      portraitTimer = setTimeout(() => {
+        portraitTimer = null
+        portraitSnapshotMode.value = 'none'
+        portraitSnapshotFade.value = false
+      }, 720)
+    })
+  })
+}
+
+function onParticleOverlayMessage(event: MessageEvent) {
+  const type = event?.data?.type
+  if (type === 'sp-web-bg-overlay-on')
+    promotePortraitToTop()
+  else if (type === 'sp-web-bg-overlay-off')
+    demotePortraitFromTop()
+}
+window.addEventListener('message', onParticleOverlayMessage)
+watch(usePortraitOnTop, (enabled) => {
+  if (!enabled) {
+    particlesCoverIcons.value = false
+    clearPortraitAnimation()
+  }
+})
+onUnmounted(() => {
+  window.removeEventListener('message', onParticleOverlayMessage)
+  clearPortraitAnimation()
+})
 
 onMounted(() => {
   try {
@@ -3851,7 +4159,8 @@ onUnmounted(() => {
 <template>
   <div
     class="sp-home"
-    :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-web-on-top': backgroundWebOnTop }]"
+    :class="[isCleanMode ? 'is-clean-canvas' : 'is-wallpaper-canvas', { 'is-slack-mode': slackModeActive, 'is-web-interactive': webPointerActive, 'is-portrait-on-top': particlesCoverIcons && usePortraitOnTop }]"
+    @pointermove="forwardWebPointer"
   >
     <a href="#sp-main-content" class="sp-skip-link" @click.prevent="focusMainContent">
       {{ $t('panelHome.skipToContent') }}
@@ -3886,13 +4195,21 @@ onUnmounted(() => {
         ref="webBackgroundFrameRef"
         key="sp-bg-web"
         class="sp-wallpaper-web"
-        :class="{ 'is-interactive': webPointerActive, 'is-on-top': backgroundWebOnTop }"
+        :class="{ 'is-interactive': webPointerActive }"
         :style="{ filter: webLayerFilter }"
         :src="effectiveBackgroundWebSrc"
+        @load="onWebBackgroundFrameLoad"
         title=""
         aria-hidden="true"
         tabindex="-1"
         referrerpolicy="no-referrer"
+      />
+      <canvas
+        ref="portraitSnapshotRef"
+        class="sp-portrait-snapshot"
+        :class="{ 'is-back': portraitSnapshotMode === 'back', 'is-front': portraitSnapshotMode === 'front', 'is-fading': portraitSnapshotFade }"
+        :style="{ filter: webLayerFilter }"
+        aria-hidden="true"
       />
       <div v-if="showWebMask" class="sp-wallpaper-mask" />
     </template>
@@ -5325,13 +5642,34 @@ onUnmounted(() => {
 .sp-wallpaper-web.is-interactive {
   pointer-events: auto;
 }
-/* 鼠标同步控制背景：网页层置顶显示，但指针穿透到图标层；
-   滚轮自然落在可滚动的图标容器上，不会滚到背景网页。 */
-.sp-wallpaper-web.is-on-top {
-  z-index: 9999;
-  pointer-events: none;
+/* 内置人像汇聚完成时整个人像 iframe 置顶；打散后淡出再恢复在图标层下方 */
+.sp-home.is-portrait-on-top .sp-wallpaper-web {
+  z-index: 4;
+  pointer-events: auto;
 }
-.sp-home.is-web-on-top .sp-slack-toggle {
+.sp-portrait-snapshot {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: none;
+  pointer-events: none;
+  background: transparent;
+}
+.sp-portrait-snapshot.is-back {
+  display: block;
+  z-index: 1;
+}
+.sp-portrait-snapshot.is-front {
+  display: block;
+  z-index: 4;
+  opacity: 1;
+}
+.sp-portrait-snapshot.is-front.is-fading {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.sp-home.is-portrait-on-top .sp-slack-toggle {
   z-index: 10001;
 }
 /* 摸鱼模式开关：固定右下，仅动态网页背景出现 */
@@ -5399,6 +5737,7 @@ onUnmounted(() => {
 .sp-wallpaper-mask {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background-color: var(--sp-wallpaper-mask-bg, rgba(0, 0, 0, 0));
   transform: translateZ(0);
   contain: strict;
@@ -5409,6 +5748,7 @@ onUnmounted(() => {
 .sp-scroll-stage {
   position: absolute;
   inset: 0;
+  z-index: 3;
   overflow-y: auto;
   overflow-x: hidden;
 }

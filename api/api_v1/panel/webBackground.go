@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"golang.org/x/text/encoding/simplifiedchinese"
 	"archive/zip"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"sun-panel/api/api_v1/common/apiReturn"
 	"sun-panel/api/api_v1/common/base"
@@ -272,6 +274,12 @@ func extractZip(r *zip.Reader, dest string) error {
 	destClean := filepath.Clean(dest)
 	for _, f := range r.File {
 		rawName := strings.ReplaceAll(f.Name, "\\", "/")
+		// Windows 打包的中文文件名多为 GBK（未置 UTF-8 标志），先尝试按 GBK 还原
+		if f.NonUTF8 || !utf8.ValidString(rawName) {
+			if decoded, derr := simplifiedchinese.GBK.NewDecoder().String(rawName); derr == nil && decoded != "" {
+				rawName = strings.ReplaceAll(decoded, "\\", "/")
+			}
+		}
 		rel := strings.TrimPrefix(path.Clean("/"+rawName), "/")
 		if rel == "" || rel == "." {
 			continue

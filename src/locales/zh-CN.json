@@ -181,7 +181,7 @@
       "backgroundTypeVideo": "动态视频",
       "backgroundTypeWeb": "动态网页",
       "videoBackgroundAddress": "视频地址",
-      "videoBackgroundHint": "支持 mp4 / webm 等浏览器可播放地址，自动循环静音播放",
+      "pickUploadedVideo": "选择已上传视频（{count}）","pickVideoModalTitle": "选择已上传视频","pickVideoHint": "点击一个视频作为动态视频背景，长视频建议使用 mp4/webm","noUploadedVideo": "还没有上传过视频","videoBackgroundUpload": "点击上传视频或拖拽到框内","videoBackgroundOrLink": "也可以直接填写视频链接","videoBackgroundHint": "支持 mp4 / webm 等浏览器可播放地址，自动循环静音播放",
       "videoBackgroundPlaceholder": "https://example.com/background.mp4",
       "webBackgroundTitle": "网页背景",
       "webBackgroundHint": "把整页网页当作背景，可粘贴背景包地址安装，或上传 zip / html",

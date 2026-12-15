@@ -181,7 +181,7 @@
       "backgroundTypeVideo": "動態視頻",
       "backgroundTypeWeb": "動態網頁",
       "videoBackgroundAddress": "視頻地址",
-      "videoBackgroundHint": "支援 mp4 / webm 等瀏覽器可播放地址，自動循環靜音播放",
+      "pickUploadedVideo": "選擇已上傳影片（{count}）","pickVideoModalTitle": "選擇已上傳影片","pickVideoHint": "點擊一個影片作為動態影片背景","noUploadedVideo": "還沒有上傳過影片","videoBackgroundUpload": "點擊上傳影片或拖曳到框內","videoBackgroundOrLink": "也可以直接填寫影片連結","videoBackgroundHint": "支援 mp4 / webm 等瀏覽器可播放地址，自動循環靜音播放",
       "videoBackgroundPlaceholder": "https://example.com/background.mp4",
       "webBackgroundTitle": "網頁背景",
       "webBackgroundHint": "把整頁網頁當作背景，可貼上背景包地址安裝，或上傳 zip / html",
