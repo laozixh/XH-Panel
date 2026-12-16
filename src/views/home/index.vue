@@ -361,7 +361,7 @@ function forwardWebClick(event: MouseEvent) {
     return
   // 弹窗、下拉菜单里的操作不再驱动背景，避免干扰面板设置
   const targetEl = event.target as HTMLElement | null
-  if (targetEl?.closest?.('.n-modal-container, .n-drawer, .n-popover'))
+  if (targetEl?.closest?.('.n-modal-container, .n-drawer, .n-popover, .sp-topbar-center, .sp-search-wrap'))
     return
   const win = getWebWindow()
   if (!win)
@@ -5731,6 +5731,22 @@ onUnmounted(() => {
 /* 顶栏工具组若在滚动容器之外（移动端浮层）也要保留，避免无法退出互动态 */
 .sp-home.is-web-interactive .sp-top-tool-group,
 .sp-home.is-web-interactive .sp-top-tool-group * {
+  pointer-events: auto;
+}
+/* 子组件（如 SearchBox）内部元素不会带父组件 scoped 的 data-v 属性，
+   上面的普通选择器匹配不到它们，这里用 :deep() 放开搜索框等子组件控件。 */
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep(a),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep(button),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep(input),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep(select),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep(textarea),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep([role="button"]),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep([contenteditable="true"]),
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-scroll-stage :deep([tabindex]:not([tabindex="-1"])) {
+  pointer-events: auto;
+}
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-topbar-center,
+.sp-home.is-web-interactive:not(.is-slack-mode) .sp-topbar-center :deep(*) {
   pointer-events: auto;
 }
 
